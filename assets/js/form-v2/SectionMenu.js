@@ -69,13 +69,15 @@ const itemStyle = (active) => ({
  * Left-hand navigation: one entry per section (with its issue count) and,
  * under the current one, an entry per field to jump to.
  */
-export const SectionMenu = ({ model, includeFiles = true }) => {
+export const SectionMenu = ({ model, includeFiles = true, before = [], after = [] }) => {
   const { issues } = useDeposit();
   const entries = useMemo(
     () => [
+      ...before.map((e) => ({ fields: [], paths: [], ...e })),
       ...(includeFiles
         ? [{ id: FILES_SECTION_ID, label: i18next.t("Files"), fields: [], paths: ["files"] }]
         : []),
+      ...after.map((e) => ({ fields: [], paths: [], ...e })),
       ...model.sections.map((section) => ({
         id: section.id,
         label: section.label,
@@ -85,9 +87,11 @@ export const SectionMenu = ({ model, includeFiles = true }) => {
           .filter((f) => f.label),
       })),
     ],
-    [model, includeFiles]
+    [model, includeFiles, before, after]
   );
-  const ids = useMemo(() => entries.map((e) => e.id), [entries]);
+  // Entries with `track: false` live outside the scrolling column (e.g. in a
+  // sticky side panel), so they never become the "current" section.
+  const ids = useMemo(() => entries.filter((e) => e.track !== false).map((e) => e.id), [entries]);
   const active = useActiveSection(ids);
 
   return (
@@ -137,4 +141,10 @@ export const SectionMenu = ({ model, includeFiles = true }) => {
   );
 };
 
-SectionMenu.propTypes = { model: PropTypes.object.isRequired, includeFiles: PropTypes.bool };
+SectionMenu.propTypes = {
+  model: PropTypes.object.isRequired,
+  includeFiles: PropTypes.bool,
+  // Extra entries `{ id, label, paths?, track? }` before the files / after them.
+  before: PropTypes.array,
+  after: PropTypes.array,
+};

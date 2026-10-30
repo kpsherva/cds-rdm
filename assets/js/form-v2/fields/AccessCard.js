@@ -48,7 +48,70 @@ const canRestrictRecord = (record, { allow, gracePeriod }) => {
   return true;
 };
 
-const ProtectionButtons = ({ active, disabled, canRestrict = true, onPublic, onRestricted }) => (
+/** The modern look: two selectable cards instead of the green/red buttons. */
+const ChoiceCards = ({ active, disabled, canRestrict, onPublic, onRestricted, hints }) => {
+  const card = (key, icon, title, hint, selected, off, onClick) => (
+    <button
+      type="button"
+      key={key}
+      className={`md-choice ${selected ? "selected" : ""} ${key}`}
+      disabled={off}
+      aria-pressed={selected}
+      onClick={onClick}
+    >
+      <Icon name={icon} />
+      <span>
+        <strong>{title}</strong>
+        <small>{hint}</small>
+      </span>
+    </button>
+  );
+  return (
+    <div className="md-choices">
+      {card("public", "globe", i18next.t("Public"), hints.public, active, disabled, onPublic)}
+      {card(
+        "restricted",
+        "lock",
+        i18next.t("Restricted"),
+        canRestrict
+          ? hints.restricted
+          : i18next.t("Can not be changed to restricted anymore. Contact support."),
+        !active,
+        !canRestrict,
+        onRestricted
+      )}
+    </div>
+  );
+};
+
+ChoiceCards.propTypes = {
+  active: PropTypes.bool.isRequired,
+  disabled: PropTypes.bool,
+  canRestrict: PropTypes.bool,
+  onPublic: PropTypes.func.isRequired,
+  onRestricted: PropTypes.func.isRequired,
+  hints: PropTypes.object.isRequired,
+};
+
+const ProtectionButtons = ({
+  active,
+  disabled,
+  canRestrict = true,
+  onPublic,
+  onRestricted,
+  modern = false,
+  hints,
+}) =>
+  modern ? (
+    <ChoiceCards
+      active={active}
+      disabled={disabled}
+      canRestrict={canRestrict}
+      onPublic={onPublic}
+      onRestricted={onRestricted}
+      hints={hints}
+    />
+  ) : (
   <>
     {!canRestrict && (
       <Popup
@@ -79,9 +142,11 @@ const ProtectionButtons = ({ active, disabled, canRestrict = true, onPublic, onR
       </Button>
     </Button.Group>
   </>
-);
+  );
 
 ProtectionButtons.propTypes = {
+  modern: PropTypes.bool,
+  hints: PropTypes.object,
   active: PropTypes.bool.isRequired,
   disabled: PropTypes.bool,
   canRestrict: PropTypes.bool,
@@ -255,7 +320,7 @@ EmbargoOptions.propTypes = {
   update: PropTypes.func.isRequired,
 };
 
-export const AccessCard = () => {
+export const AccessCard = ({ modern = false }) => {
   const { formData, setFormData, record, editor, permissions, restriction } = useDeposit();
   const access = getIn(formData, "access") || {};
   const metadataOnly = !formData.files?.enabled;
@@ -281,7 +346,7 @@ export const AccessCard = () => {
   const filesButtons = !metadataOnly && publicCommunity && recordPublic;
 
   return (
-    <Card fluid className="access-right">
+    <Card fluid className="access-right" id="visibility-section">
       <Form.Field required>
         <Card.Content>
           <Card.Header>
@@ -289,6 +354,9 @@ export const AccessCard = () => {
           </Card.Header>
         </Card.Content>
         <Card.Content>
+          {/* Modern: controls on the left, the lock and its description on the right. */}
+          <div className={modern ? "md-access-grid" : undefined}>
+          <div>
           {showRecordAccess && (
             <>
               {i18next.t("Full record")}
@@ -296,6 +364,11 @@ export const AccessCard = () => {
                 active={recordPublic && publicCommunity}
                 disabled={!publicCommunity}
                 canRestrict={canRestrictRecord(record, restriction || {})}
+                modern={modern}
+                hints={{
+                  public: i18next.t("Anyone can see the record and its files"),
+                  restricted: i18next.t("Only people you give access to"),
+                }}
                 // Public again: the embargo is forgotten (it needs filling in anew).
                 onPublic={() => update((a) => ({ ...a, record: "public", embargo: { active: false } }))}
                 // A restricted record has restricted files; they come back as
@@ -317,6 +390,11 @@ export const AccessCard = () => {
                   {i18next.t("Files only")}
                   <ProtectionButtons
                     active={access.files === "public"}
+                    modern={modern}
+                    hints={{
+                      public: i18next.t("Anyone can download the files"),
+                      restricted: i18next.t("Only people you give access to"),
+                    }}
                     onPublic={() =>
                       update((a) => ({ ...a, files: "public", embargo: { active: false } }))
                     }
@@ -336,14 +414,27 @@ export const AccessCard = () => {
               )}
             </div>
           )}
-
-          <Divider hidden />
-          <AccessMessage
-            access={{ record: "public", files: "public", ...access }}
-            metadataOnly={metadataOnly}
-            communityAccess={communityAccess}
-          />
-          <Divider hidden />
+          </div>
+          {modern ? (
+            <div className="md-access-side">
+              <AccessMessage
+                access={{ record: "public", files: "public", ...access }}
+                metadataOnly={metadataOnly}
+                communityAccess={communityAccess}
+              />
+            </div>
+          ) : (
+            <>
+              <Divider hidden />
+              <AccessMessage
+                access={{ record: "public", files: "public", ...access }}
+                metadataOnly={metadataOnly}
+                communityAccess={communityAccess}
+              />
+              <Divider hidden />
+            </>
+          )}
+          </div>
         </Card.Content>
         <Card.Content>
           <Card.Header as={Header} size="tiny">
@@ -362,3 +453,5 @@ export const AccessCard = () => {
     </Card>
   );
 };
+
+AccessCard.propTypes = { modern: PropTypes.bool };
