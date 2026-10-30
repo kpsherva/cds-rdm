@@ -7,35 +7,60 @@
 // under the terms of the MIT License; see LICENSE file for more details.
 
 import React from "react";
-import ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import { getInputFromDOM } from "@js/invenio_rdm_records";
 import { RDMDepositForm } from "./RDMDepositForm";
+import { DepositFormV2 } from "../../form-v2";
 import { OverridableContext, overrideStore } from "react-overridable";
 
 const overriddenComponents = overrideStore.getAll();
 
-ReactDOM.render(
+// Prototype: the RJSF form (assets/js/form-v2) replaces the stock form. Append
+// `?form=stock` to the URL to load the stock form for comparison.
+const useStockForm = new URLSearchParams(window.location.search).get("form") === "stock";
+
+const stockForm = (
+  <RDMDepositForm
+    record={getInputFromDOM("deposits-record")}
+    preselectedCommunity={getInputFromDOM("deposits-draft-community")}
+    files={getInputFromDOM("deposits-record-files")}
+    config={getInputFromDOM("deposits-config")}
+    useUppy={getInputFromDOM("deposits-use-uppy-ui")}
+    permissions={getInputFromDOM("deposits-record-permissions")}
+    filesLocked={getInputFromDOM("deposits-record-locked-files")}
+    recordRestrictionGracePeriod={getInputFromDOM(
+      "deposits-record-restriction-grace-period"
+    )}
+    allowRecordRestriction={getInputFromDOM("deposits-allow-record-restriction")}
+    recordDeletion={getInputFromDOM("deposits-record-deletion")}
+    fileModification={getInputFromDOM("deposits-file-modification")}
+    groupsEnabled={getInputFromDOM("config-groups-enabled")}
+    allowEmptyFiles={getInputFromDOM("records-resources-allow-empty-files")}
+    isDoiRequired={getInputFromDOM("deposits-is-doi-required")}
+  />
+);
+
+const formV2 = (
+  <DepositFormV2
+    record={getInputFromDOM("deposits-record")}
+    preselectedCommunity={getInputFromDOM("deposits-draft-community")}
+    files={getInputFromDOM("deposits-record-files")}
+    filesLocked={getInputFromDOM("deposits-record-locked-files")}
+    groupsEnabled={getInputFromDOM("config-groups-enabled")}
+    restriction={{
+      gracePeriod: getInputFromDOM("deposits-record-restriction-grace-period"),
+      allow: getInputFromDOM("deposits-allow-record-restriction"),
+    }}
+    recordDeletion={getInputFromDOM("deposits-record-deletion")}
+    fileModification={getInputFromDOM("deposits-file-modification")}
+    allowEmptyFiles={getInputFromDOM("records-resources-allow-empty-files")}
+    config={getInputFromDOM("deposits-config")}
+    permissions={getInputFromDOM("deposits-record-permissions")}
+  />
+);
+
+createRoot(document.getElementById("deposit-form")).render(
   <OverridableContext.Provider value={overriddenComponents}>
-    <RDMDepositForm
-      record={getInputFromDOM("deposits-record")}
-      preselectedCommunity={getInputFromDOM("deposits-draft-community")}
-      files={getInputFromDOM("deposits-record-files")}
-      config={getInputFromDOM("deposits-config")}
-      useUppy={getInputFromDOM("deposits-use-uppy-ui")}
-      permissions={getInputFromDOM("deposits-record-permissions")}
-      filesLocked={getInputFromDOM("deposits-record-locked-files")}
-      recordRestrictionGracePeriod={getInputFromDOM(
-        "deposits-record-restriction-grace-period"
-      )}
-      allowRecordRestriction={getInputFromDOM(
-        "deposits-allow-record-restriction"
-      )}
-      recordDeletion={getInputFromDOM("deposits-record-deletion")}
-      fileModification={getInputFromDOM("deposits-file-modification")}
-      groupsEnabled={getInputFromDOM("config-groups-enabled")}
-      allowEmptyFiles={getInputFromDOM("records-resources-allow-empty-files")}
-      isDoiRequired={getInputFromDOM("deposits-is-doi-required")}
-    />
-  </OverridableContext.Provider>,
-  document.getElementById("deposit-form")
+    {useStockForm ? stockForm : formV2}
+  </OverridableContext.Provider>
 );

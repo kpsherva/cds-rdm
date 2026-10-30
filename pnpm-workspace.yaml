@@ -2,3 +2,6 @@ allowBuilds:
   "@fortawesome/fontawesome-free": true
   "@parcel/watcher": true
   "@swc/core": true
+overrides:
+  react-invenio-forms: link:../react-invenio-forms/dist
+  react-searchkit: link:../react-searchkit/dist
