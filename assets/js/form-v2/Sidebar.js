@@ -4,7 +4,7 @@
 // CDS RDM is free software; you can redistribute it and/or modify it
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
-import React from "react";
+import React, { useContext } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { Button, Card, Grid, Icon, Message, Popup } from "semantic-ui-react";
@@ -14,6 +14,7 @@ import { DepositStatus } from "./editorState";
 import { CommunitySelector } from "./CommunityHeader";
 import { AccessCard } from "./fields/AccessCard";
 import { DeleteButton, PublishButton, SubmitReviewButton } from "./controls";
+import { ConditionalContext } from "./conditional/useConditional";
 import { useDeposit } from "./state";
 
 // Status box, Save, Preview, Publish / Submit for review, a minimal Visibility
@@ -133,6 +134,8 @@ export const ShareArea = () => {
 
 const ActionsCard = () => {
   const { actionState, save, preview } = useDeposit();
+  // The conditional demo blocks publishing while mandatory fields are empty.
+  const blocked = (useContext(ConditionalContext)?.missing?.length || 0) > 0;
   const busy = actionState !== null;
   // Failures are shown through `message` in state; swallow the rejection here.
   const run = (fn) => () => fn().catch(() => {});
@@ -166,7 +169,13 @@ const ActionsCard = () => {
             />
           </Grid.Column>
           <Grid.Column width={16} className="pt-10">
-            <PublishArea />
+            <PublishArea disabled={blocked} />
+            {blocked && (
+              <p className="text-muted mt-5">
+                <Icon name="info circle" />
+                {i18next.t("Fill in the required fields to publish.")}
+              </p>
+            )}
           </Grid.Column>
           <Grid.Column width={16} className="pt-0">
             <ShareArea />

@@ -43,7 +43,7 @@ const SUGGESTERS = {
     const haystack = text(formData).toLowerCase();
     const known = ["ATLAS", "CMS", "ALICE", "LHCb"];
     const found = known.filter((name) => haystack.includes(name.toLowerCase()));
-    return (found.length ? found : ["ATLAS"]).map((id) => ({ id, title_l10n: { en: id } }));
+    return (found.length ? found : ["ATLAS"]).map((id) => ({ id, title_l10n: id }));
   },
 };
 

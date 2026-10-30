@@ -14,12 +14,15 @@ import { FilesSection } from "./fields/FilesSection";
 import { CommunityHeader } from "./CommunityHeader";
 import { Feedback, Sidebar } from "./Sidebar";
 import { DepositProvider, useDeposit } from "./state";
+import { ConditionalContext, ConditionalNotice, useConditional } from "./conditional/useConditional";
 import { buildFormModel } from "./schema";
 
-function Layout({ model, allowEmptyFiles, useUppy, menu }) {
+function Layout({ model: baseModel, allowEmptyFiles, useUppy, menu, conditional }) {
   const { formData, setFormData, extraErrors, issues } = useDeposit();
+  // `?form=conditional`: sections reorder, prefill and become mandatory by what is entered.
+  const { model, value: conditionalValue } = useConditional(baseModel, conditional);
   return (
-    <>
+    <ConditionalContext.Provider value={conditionalValue}>
     <CommunityHeader />
     {/* With the menu the page gets wider: menu | form | actions. */}
     <Container
@@ -29,6 +32,7 @@ function Layout({ model, allowEmptyFiles, useUppy, menu }) {
       style={menu ? { padding: "0 2rem" } : undefined}
     >
       <Feedback />
+      <ConditionalNotice />
       <Grid className="mt-25">
         {/* With the menu: 2 (margin) | 2 (menu) | 6 (form) | 3 (actions). */}
         {menu && <Grid.Column only="computer" computer={2} />}
@@ -62,7 +66,7 @@ function Layout({ model, allowEmptyFiles, useUppy, menu }) {
         </Grid.Column>
       </Grid>
     </Container>
-    </>
+    </ConditionalContext.Provider>
   );
 }
 
@@ -71,6 +75,7 @@ Layout.propTypes = {
   allowEmptyFiles: PropTypes.bool,
   useUppy: PropTypes.bool,
   menu: PropTypes.bool,
+  conditional: PropTypes.bool,
 };
 
 export function DepositFormV2({
@@ -85,6 +90,7 @@ export function DepositFormV2({
   allowEmptyFiles,
   useUppy = false,
   menu = false,
+  conditional = false,
   config,
   permissions,
 }) {
@@ -110,7 +116,13 @@ export function DepositFormV2({
       config={config}
       permissions={permissions}
     >
-      <Layout model={model} allowEmptyFiles={allowEmptyFiles} useUppy={useUppy} menu={menu} />
+      <Layout
+        model={model}
+        allowEmptyFiles={allowEmptyFiles}
+        useUppy={useUppy}
+        menu={menu}
+        conditional={conditional}
+      />
     </DepositProvider>
   );
 }
@@ -127,6 +139,7 @@ DepositFormV2.propTypes = {
   allowEmptyFiles: PropTypes.bool,
   useUppy: PropTypes.bool,
   menu: PropTypes.bool,
+  conditional: PropTypes.bool,
   config: PropTypes.object.isRequired,
   permissions: PropTypes.object,
 };

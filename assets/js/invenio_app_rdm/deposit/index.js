@@ -22,6 +22,8 @@ const formParam = new URLSearchParams(window.location.search).get("form");
 const useStockForm = formParam === "stock";
 // `?form=menu`: the new form with a navigation menu on the left.
 const withMenu = formParam === "menu";
+// `?form=conditional`: the new form where the values entered change the form.
+const conditional = formParam === "conditional";
 // `?styling=modern`: the modern look (form-v3); with `&form=multi` in two steps.
 const modern = new URLSearchParams(window.location.search).get("styling") === "modern";
 const multiStep = formParam === "multi";
@@ -69,6 +71,7 @@ const formV2 = (
     allowEmptyFiles={getInputFromDOM("records-resources-allow-empty-files")}
     useUppy={useUppyInV2}
     menu={withMenu}
+    conditional={conditional}
     config={getInputFromDOM("deposits-config")}
     permissions={getInputFromDOM("deposits-record-permissions")}
   />

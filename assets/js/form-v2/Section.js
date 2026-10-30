@@ -106,6 +106,11 @@ function SectionComponent({ section, model, formData, setFormData, extraErrors, 
         tabIndex={0}
       >
         {label}
+        {section.required && (
+          <span style={{ color: "#db2828", marginLeft: "0.25em" }} title="required">
+            *
+          </span>
+        )}
         <SectionIssues issues={sectionIssues} />
         <Icon name="caret right" />
       </Accordion.Title>

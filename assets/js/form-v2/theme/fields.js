@@ -16,8 +16,9 @@ const cache = new Map();
 
 const fieldId = (props) => props.idSchema?.$id ?? props.fieldPathId?.$id ?? props.name;
 
+// `title_l10n` is the title already localized (a string); tolerate `{en: ...}` too.
 const hitLabel = (hit, locale) =>
-  hit.title_l10n ??
+  (typeof hit.title_l10n === "object" ? hit.title_l10n?.[locale] ?? hit.title_l10n?.en : hit.title_l10n) ??
   hit.title?.[locale] ??
   hit.title?.en ??
   hit.name ??

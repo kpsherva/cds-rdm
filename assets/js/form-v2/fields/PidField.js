@@ -45,6 +45,11 @@ export const PidField = (props) => {
     setNoINeedDOI(choice === "managed" && !required);
   }, [choice, required, setNoINeedDOI]);
 
+  // The value can be set from outside (e.g. prefilled by a conditional rule).
+  useEffect(() => {
+    if (value?.provider === EXTERNAL && choice !== "unmanaged") setChoice("unmanaged");
+  }, [value?.provider, choice]);
+
   const identifier = value?.identifier || "";
   const isExternal = value?.provider === EXTERNAL;
   const managedIdentifier = isExternal ? "" : identifier;
