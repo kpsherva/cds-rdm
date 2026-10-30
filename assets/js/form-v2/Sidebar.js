@@ -13,7 +13,7 @@ import { ShareButton } from "@js/invenio_app_rdm/landing_page/ShareOptions/Share
 import { DepositStatus } from "./editorState";
 import { CommunitySelector } from "./CommunityHeader";
 import { AccessCard } from "./fields/AccessCard";
-import { DeleteButton, PublishButton, SubmitReviewButton } from "./controls";
+import { DeleteButton, PublishButton, SubmitReviewButton, swallow } from "./controls";
 import { ConditionalContext } from "./conditional/useConditional";
 import { useDeposit } from "./state";
 
@@ -137,8 +137,6 @@ const ActionsCard = () => {
   // The conditional demo blocks publishing while mandatory fields are empty.
   const blocked = (useContext(ConditionalContext)?.missing?.length || 0) > 0;
   const busy = actionState !== null;
-  // Failures are shown through `message` in state; swallow the rejection here.
-  const run = (fn) => () => fn().catch(() => {});
   return (
     <Card fluid>
       <Card.Content>
@@ -154,7 +152,7 @@ const ActionsCard = () => {
               content={i18next.t("Save draft")}
               disabled={busy}
               loading={actionState === "saving"}
-              onClick={run(() => save("saving"))}
+              onClick={swallow(() => save("saving"))}
             />
           </Grid.Column>
           <Grid.Column computer={8} mobile={16} className="pb-0 right-btn-col">
@@ -165,7 +163,7 @@ const ActionsCard = () => {
               content={i18next.t("Preview")}
               disabled={busy}
               loading={actionState === "previewing"}
-              onClick={run(preview)}
+              onClick={swallow(preview)}
             />
           </Grid.Column>
           <Grid.Column width={16} className="pt-10">

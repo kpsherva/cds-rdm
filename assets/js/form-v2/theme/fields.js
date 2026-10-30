@@ -4,15 +4,12 @@
 // CDS RDM is free software; you can redistribute it and/or modify it
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import axios from "axios";
+import React, { useEffect, useMemo, useState } from "react";
 import { Dropdown } from "semantic-ui-react";
-import { makeChange } from "../fields/helpers";
+import { makeChange, useRemoteSearch } from "../fields/helpers";
 import { useDeposit } from "../state";
 
-const DEBOUNCE_MS = 300;
 const PAGE_SIZE = 20;
-const cache = new Map();
 
 const fieldId = (props) => props.idSchema?.$id ?? props.fieldPathId?.$id ?? props.name;
 
@@ -50,41 +47,14 @@ export const VocabularyField = (props) => {
   const preloaded = opts.options?.length ? opts.options : null;
   const remote = !preloaded && opts.autocompleteFrom;
 
-  const [hits, setHits] = useState([]);
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(false);
-  const timer = useRef(null);
-  const controller = useRef(null);
-
-  const search = (query) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
-      const key = `${opts.autocompleteFrom}|${opts.sortBy}|${query}`;
-      if (cache.has(key)) return setHits(cache.get(key));
-      controller.current?.abort();
-      controller.current = new AbortController();
-      setLoading(true);
-      try {
-        const { data } = await axios.get(opts.autocompleteFrom, {
-          params: { suggest: query || undefined, size: PAGE_SIZE, sort: opts.sortBy },
-          signal: controller.current.signal,
-        });
-        const result = data?.hits?.hits || [];
-        cache.set(key, result);
-        setHits(result);
-        setLoading(false);
-      } catch (error) {
-        if (!axios.isCancel(error)) setLoading(false);
-      }
-    }, DEBOUNCE_MS);
-  };
+  const { hits, loading, search } = useRemoteSearch(opts.autocompleteFrom, {
+    size: PAGE_SIZE,
+    sort: opts.sortBy,
+  });
 
   useEffect(() => {
     if (remote && opts.preload !== false) search("");
-    return () => {
-      clearTimeout(timer.current);
-      controller.current?.abort();
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opts.autocompleteFrom]);
 

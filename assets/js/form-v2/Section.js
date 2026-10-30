@@ -4,7 +4,7 @@
 // CDS RDM is free software; you can redistribute it and/or modify it
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
-import React, { memo, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import Form from "@rjsf/core";
 import validator from "@rjsf/validator-ajv8";
@@ -12,7 +12,7 @@ import { Accordion, Container, Icon, Label } from "semantic-ui-react";
 import { countIssues, hasBlockingErrors } from "./serialization";
 import { getIn, mergeSlice, pickData, pickSchema, pickUiSchema, setIn } from "./slices";
 import { theme } from "./theme";
-import { OPEN_SECTION_EVENT } from "./SectionMenu";
+import { useOpenOnRequest } from "./SectionMenu";
 
 // RJSF is only used to render; the backend validates (drafts must be savable
 // while incomplete), hence `noValidate`. No defaults either: absent values
@@ -30,6 +30,19 @@ const useStableSlice = (formData, paths) => {
   if (!unchanged) previous.current = { formData, slice: pickData(formData, paths) };
   return previous.current.slice;
 };
+
+/**
+ * Lists with `minRows` show that many empty rows while they have none. The
+ * rows only exist in what is displayed: empty rows are pruned on save anyway.
+ */
+const withMinRows = (data, paths, ui) =>
+  paths.reduce((result, path) => {
+    const minRows = ui[path]?.["ui:options"]?.minRows;
+    const value = getIn(result, path);
+    return minRows && !(value && value.length)
+      ? setIn(result, path, Array.from({ length: minRows }, () => ({})))
+      : result;
+  }, data);
 
 const SectionIssues = ({ issues }) => {
   const counts = ["error", "warning", "info"]
@@ -58,30 +71,14 @@ function SectionComponent({ section, model, formData, setFormData, extraErrors, 
     return Array.isArray(value) ? value.length > 0 : value != null;
   });
   const [active, setActive] = useState(open || hasData);
-  // The section menu asks the target section to expand before jumping to it.
-  useEffect(() => {
-    const onOpen = (e) => e.detail === id && setActive(true);
-    window.addEventListener(OPEN_SECTION_EVENT, onOpen);
-    return () => window.removeEventListener(OPEN_SECTION_EVENT, onOpen);
-  }, [id]);
+  // The section menu (and the conditional rules) ask a section to expand.
+  useOpenOnRequest(id, () => setActive(true));
 
   const schema = useMemo(() => pickSchema(model.schema, paths), [model, paths]);
   const uiSchema = useMemo(() => pickUiSchema(model.ui, paths, section.containerUi),
     [model, paths, section.containerUi]);
   const stored = useStableSlice(formData, paths);
-  // Lists with `minRows` show empty rows while they have none. They only
-  // exist in what is displayed: empty rows are pruned on save anyway.
-  const slice = useMemo(
-    () =>
-      paths.reduce((data, path) => {
-        const minRows = model.ui[path]?.["ui:options"]?.minRows;
-        const value = getIn(data, path);
-        return minRows && !(value && value.length)
-          ? setIn(data, path, Array.from({ length: minRows }, () => ({})))
-          : data;
-      }, stored),
-    [stored, paths, model]
-  );
+  const slice = useMemo(() => withMinRows(stored, paths, model.ui), [stored, paths, model]);
 
   const handleChange = ({ formData: edited }) =>
     setFormData((current) => mergeSlice(current, paths, edited || {}));

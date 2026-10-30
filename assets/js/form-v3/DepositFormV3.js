@@ -16,13 +16,13 @@ import { buildFormModel } from "../form-v2/schema";
 import { Section } from "../form-v2/Section";
 import { SectionMenu, fieldAnchor, jumpTo, labelAt, FILES_SECTION_ID } from "../form-v2/SectionMenu";
 import { countIssues } from "../form-v2/serialization";
+import { swallow } from "../form-v2/controls";
 import { DeleteCard, PublishArea, ShareArea, getStatus } from "../form-v2/Sidebar";
 import { DepositProvider, useDeposit } from "../form-v2/state";
-import { missingEssentials, splitSections, stepOfField } from "./steps";
+import { locate, missingEssentials, splitSections } from "./steps";
 import { injectStyles } from "./styles";
 
 const PLACEHOLDER = "/static/images/square-placeholder.png";
-const run = (fn) => () => fn().catch(() => {});
 
 // --- pieces -----------------------------------------------------------------
 
@@ -52,7 +52,7 @@ const TopBar = ({ blocked }) => {
           content={i18next.t("Save")}
           disabled={busy}
           loading={actionState === "saving"}
-          onClick={run(() => save("saving"))}
+          onClick={swallow(() => save("saving"))}
         />
         <Button
           basic
@@ -62,7 +62,7 @@ const TopBar = ({ blocked }) => {
           content={i18next.t("Preview")}
           disabled={busy}
           loading={actionState === "previewing"}
-          onClick={run(preview)}
+          onClick={swallow(preview)}
         />
         <ShareArea />
         <PublishArea fluid={false} disabled={blocked} />
@@ -279,17 +279,22 @@ function Page({ model, multi, allowEmptyFiles, useUppy }) {
     [model, visibleSections]
   );
 
-  // Jump to a field, switching step first when it lives in the other one.
+  // Jump to a field, switching step first when it lives in the other one
+  // (step 2 stays locked until the essentials are filled in).
   const onJump = useCallback(
     (field) => {
-      const target = steps ? stepOfField(field, steps) : 0;
-      if (steps && target !== step && (target === 0 || essentialsDone)) setStep(target);
-      const section = [...(steps ? steps.flatMap((s) => s.sections) : model.sections)].find((s) =>
-        s.paths.some((p) => field === p || field.startsWith(`${p}.`))
-      );
+      const target = locate(field, steps, model.sections);
+      const changesStep =
+        !!steps && target.step !== step && (target.step === 0 || essentialsDone);
+      if (changesStep) setStep(target.step);
+      // A step that has just changed needs a moment to render its sections.
       setTimeout(
-        () => jumpTo(section?.id || FILES_SECTION_ID, section ? fieldAnchor(field.split(".").slice(0, 2).join(".")) : undefined),
-        target !== step ? 120 : 0
+        () =>
+          jumpTo(
+            target.sectionId || FILES_SECTION_ID,
+            target.anchorPath ? fieldAnchor(target.anchorPath) : undefined
+          ),
+        changesStep ? 120 : 0
       );
     },
     [steps, step, essentialsDone, model]

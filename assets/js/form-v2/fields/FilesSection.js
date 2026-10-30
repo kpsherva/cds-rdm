@@ -4,7 +4,7 @@
 // CDS RDM is free software; you can redistribute it and/or modify it
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import {
@@ -21,6 +21,7 @@ import {
 } from "semantic-ui-react";
 import { countIssues, hasBlockingErrors } from "../serialization";
 import { FileModificationUntil } from "@js/invenio_app_rdm/components/FileModificationUntil";
+import { FILES_SECTION_ID, useOpenOnRequest } from "../SectionMenu";
 import { useDeposit } from "../state";
 import { UppyDropzone } from "./UppyDropzone";
 
@@ -132,11 +133,7 @@ export const FilesSection = ({ allowEmptyFiles = true, useUppy = false }) => {
     importFiles,
   } = useDeposit();
   const [active, setActive] = useState(true);
-  useEffect(() => {
-    const onOpen = (e) => e.detail === "files-upload-section" && setActive(true);
-    window.addEventListener("form-v2:open-section", onOpen);
-    return () => window.removeEventListener("form-v2:open-section", onOpen);
-  }, []);
+  useOpenOnRequest(FILES_SECTION_ID, () => setActive(true));
   const [warnings, setWarnings] = useState([]);
 
   const enabled = !!formData.files?.enabled;
@@ -175,7 +172,7 @@ export const FilesSection = ({ allowEmptyFiles = true, useUppy = false }) => {
   return (
     <Accordion
       inverted
-      id="files-upload-section"
+      id={FILES_SECTION_ID}
       data-label={i18next.t("Files")}
       className={`invenio-accordion-field ${
         hasBlockingErrors(sectionIssues) ? "error" : ""

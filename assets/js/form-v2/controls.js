@@ -17,7 +17,7 @@ import { parameters as cdsPublishParameters } from "../components/deposit/overri
 const EXTRA_CHECKBOXES = cdsPublishParameters.extraCheckboxes || [];
 
 // Runs an action whose failure is already shown through the form state.
-const swallow = (fn) => () => fn().catch(() => {});
+export const swallow = (fn) => () => fn().catch(() => {});
 
 /** Checkboxes that must all be ticked before the modal can be confirmed. */
 const Confirmations = ({ items, checked, onChange }) =>

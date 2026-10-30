@@ -16,7 +16,7 @@ import {
   opensFor,
   prefillsFor,
 } from "./rules";
-import { OPEN_SECTION_EVENT, fieldAnchor, jumpTo } from "../SectionMenu";
+import { fieldAnchor, jumpTo, openSection } from "../SectionMenu";
 import { setIn } from "../slices";
 import { useDeposit } from "../state";
 
@@ -62,9 +62,7 @@ export const useConditional = (model, enabled) => {
       () =>
         paths.forEach((p) => {
           const section = sections.find((s) => s.paths.includes(p));
-          if (section) {
-            window.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: section.id }));
-          }
+          if (section) openSection(section.id);
         }),
       60
     );

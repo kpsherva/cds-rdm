@@ -4,7 +4,7 @@
 // CDS RDM is free software; you can redistribute it and/or modify it
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { Icon, Label } from "semantic-ui-react";
@@ -25,9 +25,24 @@ export const labelAt = (schema, path) => {
   return node?.title;
 };
 
-/** Sections open themselves (they listen for this event), then we scroll. */
+/** Asks the section `id` to expand (see `useOpenOnRequest`). */
+export const openSection = (id) =>
+  window.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: id }));
+
+/** Calls `onOpen` whenever `openSection(id)` is requested. */
+export const useOpenOnRequest = (id, onOpen) => {
+  const latest = useRef(onOpen);
+  latest.current = onOpen;
+  useEffect(() => {
+    const handle = (event) => event.detail === id && latest.current();
+    window.addEventListener(OPEN_SECTION_EVENT, handle);
+    return () => window.removeEventListener(OPEN_SECTION_EVENT, handle);
+  }, [id]);
+};
+
+/** Sections open themselves, then we scroll. */
 export const jumpTo = (sectionId, anchor) => {
-  window.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: sectionId }));
+  openSection(sectionId);
   // Wait for the section to expand before measuring.
   setTimeout(() => {
     const target =

@@ -136,6 +136,19 @@ const runPool = async (items, limit, worker) => {
   await Promise.all(runners);
 };
 
+/**
+ * Keeps the draft's community review request in line with the selected
+ * community (created when saving a draft for a community, removed when the
+ * community was cleared). Resolves to the draft: re-read when it changed.
+ */
+const syncReview = async (api, current, data, community) => {
+  const { actions } = computeEditorState(current, community);
+  if (actions.shouldDeleteReview) await api.deleteReview(data.links);
+  if (actions.shouldUpdateReview) await api.createOrUpdateReview(data.links, community.id);
+  const changed = actions.shouldDeleteReview || actions.shouldUpdateReview;
+  return changed ? (await api.read(data.links)).data : data;
+};
+
 export function DepositProvider({
   record,
   preselectedCommunity,
@@ -193,17 +206,7 @@ export function DepositProvider({
         const { extraErrors, issues } = parseErrors(errors);
         if (!current.id && data.links?.self_html) changeUrlAfterCreation(data.links.self_html);
 
-        // Keep the draft's community review request in line with the selected
-        // community (created when saving a draft for a community, removed when
-        // the community was cleared), then re-read the draft that carries it.
-        const { actions } = computeEditorState(current, community);
-        if (actions.shouldDeleteReview) await api.deleteReview(data.links);
-        if (actions.shouldUpdateReview) {
-          await api.createOrUpdateReview(data.links, community.id);
-        }
-        if (actions.shouldDeleteReview || actions.shouldUpdateReview) {
-          data = (await api.read(data.links)).data;
-        }
+        data = await syncReview(api, current, data, community);
 
         // Keep what the user typed if they edited during the request or if the
         // backend rejected values (it does not store invalid metadata).

@@ -18,7 +18,8 @@
 //   prefill:  [{ path, value, isEmpty(formData) }]  set once, when the rule
 //             starts to apply, and only into empty fields
 
-const getIn = (obj, path) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj);
+// Explicit extension: the rules are unit tested with plain Node (ESM).
+import { getIn } from "../slices.js";
 
 const resourceType = ({ formData }) => formData?.metadata?.resource_type?.id;
 const blank = (value) => value == null || (typeof value === "string" && value.trim() === "");

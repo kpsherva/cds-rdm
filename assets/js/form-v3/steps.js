@@ -63,3 +63,23 @@ export const stepOfField = (field, steps) => {
   );
   return index < 0 ? 0 : index;
 };
+
+const holds = (paths, field) => paths.some((p) => field === p || field.startsWith(`${p}.`));
+
+/**
+ * Where a form field (dotted path of the form data, e.g. an error's `field`)
+ * lives: `{ step, sectionId, anchorPath }`. `steps` is null in the one-page form,
+ * where `sections` is the whole list. `sectionId` is null for fields outside
+ * the sections (files, access); `anchorPath` is the first two segments of the
+ * field (`metadata.creators.0.name` -> `metadata.creators`), the path whose
+ * wrapper carries the anchor.
+ */
+export const locate = (field, steps, sections) => {
+  const all = steps ? steps.flatMap((s) => s.sections) : sections;
+  const section = all.find((s) => holds(s.paths, field));
+  return {
+    step: steps ? stepOfField(field, steps) : 0,
+    sectionId: section ? section.id : null,
+    anchorPath: section ? field.split(".").slice(0, 2).join(".") : null,
+  };
+};

@@ -93,25 +93,8 @@ ChoiceCards.propTypes = {
   hints: PropTypes.object.isRequired,
 };
 
-const ProtectionButtons = ({
-  active,
-  disabled,
-  canRestrict = true,
-  onPublic,
-  onRestricted,
-  modern = false,
-  hints,
-}) =>
-  modern ? (
-    <ChoiceCards
-      active={active}
-      disabled={disabled}
-      canRestrict={canRestrict}
-      onPublic={onPublic}
-      onRestricted={onRestricted}
-      hints={hints}
-    />
-  ) : (
+/** The classic look: two coloured buttons. */
+const ClassicButtons = ({ active, disabled, canRestrict, onPublic, onRestricted }) => (
   <>
     {!canRestrict && (
       <Popup
@@ -142,16 +125,30 @@ const ProtectionButtons = ({
       </Button>
     </Button.Group>
   </>
-  );
+);
 
-ProtectionButtons.propTypes = {
-  modern: PropTypes.bool,
-  hints: PropTypes.object,
+const protectionPropTypes = {
   active: PropTypes.bool.isRequired,
   disabled: PropTypes.bool,
   canRestrict: PropTypes.bool,
   onPublic: PropTypes.func.isRequired,
   onRestricted: PropTypes.func.isRequired,
+};
+
+ClassicButtons.propTypes = protectionPropTypes;
+
+/** Public / Restricted: the modern look when `modern`, else the classic one. */
+const ProtectionButtons = ({ modern = false, hints, canRestrict = true, ...props }) =>
+  modern ? (
+    <ChoiceCards canRestrict={canRestrict} hints={hints} {...props} />
+  ) : (
+    <ClassicButtons canRestrict={canRestrict} {...props} />
+  );
+
+ProtectionButtons.propTypes = {
+  ...protectionPropTypes,
+  modern: PropTypes.bool,
+  hints: PropTypes.object,
 };
 
 const AccessMessage = ({ access, metadataOnly, communityAccess }) => {
@@ -344,6 +341,73 @@ export const AccessCard = ({ modern = false }) => {
 
   const showRecordAccess = permissions?.can_manage_record_access !== false;
   const filesButtons = !metadataOnly && publicCommunity && recordPublic;
+  // What the form shows when nothing was chosen yet: public.
+  const shown = { record: "public", files: "public", ...access };
+
+  // Full record, then files only (Public / Restricted each).
+  const controls = (
+    <>
+      {showRecordAccess && (
+        <>
+          {i18next.t("Full record")}
+          <ProtectionButtons
+            active={recordPublic && publicCommunity}
+            disabled={!publicCommunity}
+            canRestrict={canRestrictRecord(record, restriction || {})}
+            modern={modern}
+            hints={{
+              public: i18next.t("Anyone can see the record and its files"),
+              restricted: i18next.t("Only people you give access to"),
+            }}
+            // Public again: the embargo is forgotten (it needs filling in anew).
+            onPublic={() => update((a) => ({ ...a, record: "public", embargo: { active: false } }))}
+            // A restricted record has restricted files; they come back as
+            // restricted when the record is made public again.
+            onRestricted={() => update((a) => ({ ...a, record: "restricted", files: "restricted" }))}
+          />
+          <Divider hidden />
+        </>
+      )}
+
+      {metadataOnly ? (
+        <Card.Meta>
+          <em>{i18next.t("The record has no files.")}</em>
+        </Card.Meta>
+      ) : (
+        <div>
+          {filesButtons && (
+            <>
+              {i18next.t("Files only")}
+              <ProtectionButtons
+                active={access.files === "public"}
+                modern={modern}
+                hints={{
+                  public: i18next.t("Anyone can download the files"),
+                  restricted: i18next.t("Only people you give access to"),
+                }}
+                onPublic={() => update((a) => ({ ...a, files: "public", embargo: { active: false } }))}
+                onRestricted={() => update((a) => ({ ...a, files: "restricted" }))}
+              />
+            </>
+          )}
+          {(!publicCommunity || !recordPublic) && (
+            <Card.Description>
+              <em>{i18next.t("The full record is restricted.")}</em>
+            </Card.Description>
+          )}
+          {publicCommunity && recordPublic && access.files !== "public" && (
+            <Card.Description>
+              <em>{i18next.t("The files of this record are restricted.")}</em>
+            </Card.Description>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  const message = (
+    <AccessMessage access={shown} metadataOnly={metadataOnly} communityAccess={communityAccess} />
+  );
 
   return (
     <Card fluid className="access-right" id="visibility-section">
@@ -354,87 +418,20 @@ export const AccessCard = ({ modern = false }) => {
           </Card.Header>
         </Card.Content>
         <Card.Content>
-          {/* Modern: controls on the left, the lock and its description on the right. */}
-          <div className={modern ? "md-access-grid" : undefined}>
-          <div>
-          {showRecordAccess && (
-            <>
-              {i18next.t("Full record")}
-              <ProtectionButtons
-                active={recordPublic && publicCommunity}
-                disabled={!publicCommunity}
-                canRestrict={canRestrictRecord(record, restriction || {})}
-                modern={modern}
-                hints={{
-                  public: i18next.t("Anyone can see the record and its files"),
-                  restricted: i18next.t("Only people you give access to"),
-                }}
-                // Public again: the embargo is forgotten (it needs filling in anew).
-                onPublic={() => update((a) => ({ ...a, record: "public", embargo: { active: false } }))}
-                // A restricted record has restricted files; they come back as
-                // restricted when the record is made public again.
-                onRestricted={() => update((a) => ({ ...a, record: "restricted", files: "restricted" }))}
-              />
-              <Divider hidden />
-            </>
-          )}
-
-          {metadataOnly ? (
-            <Card.Meta>
-              <em>{i18next.t("The record has no files.")}</em>
-            </Card.Meta>
-          ) : (
-            <div>
-              {filesButtons && (
-                <>
-                  {i18next.t("Files only")}
-                  <ProtectionButtons
-                    active={access.files === "public"}
-                    modern={modern}
-                    hints={{
-                      public: i18next.t("Anyone can download the files"),
-                      restricted: i18next.t("Only people you give access to"),
-                    }}
-                    onPublic={() =>
-                      update((a) => ({ ...a, files: "public", embargo: { active: false } }))
-                    }
-                    onRestricted={() => update((a) => ({ ...a, files: "restricted" }))}
-                  />
-                </>
-              )}
-              {(!publicCommunity || !recordPublic) && (
-                <Card.Description>
-                  <em>{i18next.t("The full record is restricted.")}</em>
-                </Card.Description>
-              )}
-              {publicCommunity && recordPublic && access.files !== "public" && (
-                <Card.Description>
-                  <em>{i18next.t("The files of this record are restricted.")}</em>
-                </Card.Description>
-              )}
-            </div>
-          )}
-          </div>
           {modern ? (
-            <div className="md-access-side">
-              <AccessMessage
-                access={{ record: "public", files: "public", ...access }}
-                metadataOnly={metadataOnly}
-                communityAccess={communityAccess}
-              />
+            // Controls on the left, the lock and its description on the right.
+            <div className="md-access-grid">
+              <div>{controls}</div>
+              <div className="md-access-side">{message}</div>
             </div>
           ) : (
             <>
+              {controls}
               <Divider hidden />
-              <AccessMessage
-                access={{ record: "public", files: "public", ...access }}
-                metadataOnly={metadataOnly}
-                communityAccess={communityAccess}
-              />
+              {message}
               <Divider hidden />
             </>
           )}
-          </div>
         </Card.Content>
         <Card.Content>
           <Card.Header as={Header} size="tiny">
@@ -443,7 +440,7 @@ export const AccessCard = ({ modern = false }) => {
         </Card.Content>
         <Card.Content extra>
           <EmbargoOptions
-            access={{ record: "public", files: "public", ...access }}
+            access={shown}
             communityAccess={communityAccess}
             metadataOnly={metadataOnly}
             update={update}

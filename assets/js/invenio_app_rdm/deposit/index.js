@@ -30,7 +30,7 @@ const multiStep = formParam === "multi";
 
 // Demo switch: the Uppy file picker in the new form. Flip the constant, or add
 // `?uppy=1` / `?uppy=0` to the URL to override it for one visit.
-const USE_UPPY = true;
+const USE_UPPY = false;
 const uppyParam = new URLSearchParams(window.location.search).get("uppy");
 const useUppyInV2 = uppyParam === null ? USE_UPPY : uppyParam === "1";
 

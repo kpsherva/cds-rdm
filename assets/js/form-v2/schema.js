@@ -28,6 +28,10 @@ const resourceTypeLabel = (rt) =>
 // Custom fields that get the (mocked) "Suggest with AI" button: field -> suggester kind.
 const AI_FIELDS = { "cern:experiments": "experiments" };
 
+// `ui:options.aiSuggest` of a field: the suggester `kind`, and the form data path the
+// accepted suggestion is written to (`metadata.<kind>` unless given).
+const aiSuggest = (kind, { path = `metadata.${kind}`, ...rest } = {}) => ({ kind, path, ...rest });
+
 // Custom fields: `custom_fields.ui[].fields[].ui_widget` -> schema + ui.
 // Register new widget names here (or pass `extraCustomFieldTypes`) so that a
 // new custom field needs Python config only.
@@ -220,7 +224,7 @@ const buildCustomFields = (customFieldsUI = [], types, t, config) => {
         "ui:options": {
           ...(fieldUi["ui:options"] || {}),
           icon: props.icon ?? fieldUi["ui:options"]?.icon,
-          ...(AI_FIELDS[field.field] && { aiSuggest: { kind: AI_FIELDS[field.field], path } }),
+          ...(AI_FIELDS[field.field] && { aiSuggest: aiSuggest(AI_FIELDS[field.field], { path }) }),
         },
       };
       paths.push(path);
@@ -285,11 +289,8 @@ const rowsSchema = (title, properties) => ({
   items: { type: "object", title: "", properties },
 });
 
-export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) => {
-  const types = { ...CUSTOM_FIELD_TYPES, ...customFieldTypes };
-  const resourceTypes = config?.vocabularies?.resource_type || [];
-  const cf = buildCustomFields(config?.custom_fields?.ui, types, t, config);
-
+/** Schema and ui schema of one `pids.<scheme>` entry per configured PID scheme. */
+const buildPids = (config) => {
   const pids = config?.pids || [];
   const pidSchemas = Object.fromEntries(
     pids.map((pid) => [
@@ -315,8 +316,12 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
       },
     ])
   );
+  return { pidSchemas, pidUi };
+};
 
-  const schema = {
+/** The JSON schema of the record: metadata, pids, custom fields, access, files. */
+const buildSchema = ({ t, resourceTypes, pidSchemas, cf }) => {
+  return {
     type: "object",
     properties: {
       metadata: {
@@ -421,9 +426,11 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
       },
     },
   };
+};
 
-  // Flat map: field path -> uiSchema of that field.
-  const ui = {
+/** Flat map: field path -> ui schema of that field. */
+const buildUi = ({ t, config, resourceTypes, pidUi, cf }) => {
+  return {
     "metadata.resource_type": {
       id: {
         "ui:widget": "select",
@@ -437,7 +444,7 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
       "ui:options": {
         required: true,
         icon: "book",
-        aiSuggest: { kind: "title", path: "metadata.title" },
+        aiSuggest: aiSuggest("title"),
       },
     },
     "metadata.publication_date": {
@@ -449,7 +456,7 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
       "ui:options": {
         required: true,
         icon: "calendar",
-        aiSuggest: { kind: "publication_date", path: "metadata.publication_date" },
+        aiSuggest: aiSuggest("publication_date"),
       },
     },
     "metadata.creators": {
@@ -461,7 +468,8 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
         kind: "creators",
         required: true,
         icon: "user",
-        aiSuggest: { kind: "creators", path: "metadata.creators", inline: true },
+        // The suggestion shows between the list and its "Add" buttons.
+        aiSuggest: aiSuggest("creators", { inline: true }),
       },
     },
     "metadata.rights": {
@@ -488,7 +496,7 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
       "ui:widget": "richtext",
       "ui:options": {
         icon: "pencil",
-        aiSuggest: { kind: "description", path: "metadata.description" },
+        aiSuggest: aiSuggest("description"),
       },
     },
     "metadata.subjects": {
@@ -653,8 +661,11 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
     ...pidUi,
     ...cf.ui,
   };
+};
 
-  const sections = [
+/** The accordion sections of the form, in order (custom field sections included). */
+const buildSections = ({ t, pids, cf }) => {
+  return [
     {
       id: "basic-information-section",
       label: t("Basic information"),
@@ -723,6 +734,26 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
       paths: ["metadata.references"],
     },
   ];
+};
 
-  return { schema, ui, sections, skipped: cf.skipped };
+export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) => {
+  const types = { ...CUSTOM_FIELD_TYPES, ...customFieldTypes };
+  const cf = buildCustomFields(config?.custom_fields?.ui, types, t, config);
+  const pids = config?.pids || [];
+  const { pidSchemas, pidUi } = buildPids(config);
+  const ctx = {
+    t,
+    config,
+    pids,
+    pidSchemas,
+    pidUi,
+    cf,
+    resourceTypes: config?.vocabularies?.resource_type || [],
+  };
+  return {
+    schema: buildSchema(ctx),
+    ui: buildUi(ctx),
+    sections: buildSections(ctx),
+    skipped: cf.skipped,
+  };
 };
