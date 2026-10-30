@@ -10,13 +10,14 @@ import Form from "@rjsf/core";
 import validator from "@rjsf/validator-ajv8";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { AffiliationsSuggestions } from "react-invenio-forms";
-import { Button, Dropdown, Label, Modal, Radio } from "semantic-ui-react";
+import { Button, Dropdown, Icon, Label, Message, Modal, Radio } from "semantic-ui-react";
 import { pruneEmpty } from "../serialization";
 import { useDeposit } from "../state";
 import { fields as baseFields } from "../theme/fields";
 import { templates } from "../theme/templates";
 import { widgets } from "../theme/widgets";
 import { l10n, makeChange, useRemoteSearch } from "./helpers";
+import { parseCreatibutors } from "./creatibutorsImport";
 import { ModalArrayField } from "./ModalArrayField";
 
 // Same values the backend uses for `person_or_org.type`.
@@ -368,6 +369,58 @@ const personName = (po = {}) =>
     ? po.name
     : [po.family_name, po.given_name].filter(Boolean).join(", ") || po.name;
 
+/** "Import from file": appends the entries of a CSV/JSON file to the list. */
+const ImportButton = ({ items, commit, isCreator }) => {
+  const input = useRef();
+  const [message, setMessage] = useState(null);
+
+  const read = async (file) => {
+    try {
+      const entries = parseCreatibutors(await file.text(), { fileName: file.name, isCreator });
+      commit([...items, ...entries]);
+      setMessage({ positive: true, text: i18next.t("{{count}} imported.", { count: entries.length }) });
+    } catch (error) {
+      setMessage({ positive: false, text: error.message });
+    }
+  };
+
+  return (
+    <>
+      <input
+        ref={input}
+        type="file"
+        accept=".csv,.json,text/csv,application/json"
+        hidden
+        onChange={(e) => {
+          const [file] = e.target.files;
+          // Selecting the same file again must trigger a change.
+          e.target.value = "";
+          if (file) read(file);
+        }}
+      />
+      <Button type="button" icon labelPosition="left" onClick={() => input.current.click()}>
+        <Icon name="upload" />
+        {i18next.t("Import from file")}
+      </Button>
+      {message && (
+        <Message
+          size="small"
+          positive={message.positive}
+          negative={!message.positive}
+          onDismiss={() => setMessage(null)}
+          content={message.text}
+        />
+      )}
+    </>
+  );
+};
+
+ImportButton.propTypes = {
+  items: PropTypes.array.isRequired,
+  commit: PropTypes.func.isRequired,
+  isCreator: PropTypes.bool.isRequired,
+};
+
 export const CreatibutorsField = (props) => {
   const { uiSchema } = props;
   const kind = uiSchema?.["ui:options"]?.kind || "creators";
@@ -427,6 +480,7 @@ export const CreatibutorsField = (props) => {
       renderItem={renderItem}
       Editor={CreatibutorEditor}
       editorProps={{ kind, roleOptions }}
+      extraActions={(actions) => <ImportButton {...actions} isCreator={isCreator} />}
       addButtons={[
         {
           key: "add",

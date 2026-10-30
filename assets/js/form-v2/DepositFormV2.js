@@ -15,7 +15,7 @@ import { Feedback, Sidebar } from "./Sidebar";
 import { DepositProvider, useDeposit } from "./state";
 import { buildFormModel } from "./schema";
 
-function Layout({ model, allowEmptyFiles }) {
+function Layout({ model, allowEmptyFiles, useUppy }) {
   const { formData, setFormData, extraErrors, issues } = useDeposit();
   return (
     <>
@@ -24,7 +24,7 @@ function Layout({ model, allowEmptyFiles }) {
       <Feedback />
       <Grid className="mt-25">
         <Grid.Column mobile={16} tablet={16} computer={11}>
-          <FilesSection allowEmptyFiles={allowEmptyFiles} />
+          <FilesSection allowEmptyFiles={allowEmptyFiles} useUppy={useUppy} />
           {model.sections.map((section) => (
             <Section
               key={section.id}
@@ -53,6 +53,7 @@ function Layout({ model, allowEmptyFiles }) {
 Layout.propTypes = {
   model: PropTypes.object.isRequired,
   allowEmptyFiles: PropTypes.bool,
+  useUppy: PropTypes.bool,
 };
 
 export function DepositFormV2({
@@ -65,6 +66,7 @@ export function DepositFormV2({
   recordDeletion,
   fileModification,
   allowEmptyFiles,
+  useUppy = false,
   config,
   permissions,
 }) {
@@ -90,7 +92,7 @@ export function DepositFormV2({
       config={config}
       permissions={permissions}
     >
-      <Layout model={model} allowEmptyFiles={allowEmptyFiles} />
+      <Layout model={model} allowEmptyFiles={allowEmptyFiles} useUppy={useUppy} />
     </DepositProvider>
   );
 }
@@ -105,6 +107,7 @@ DepositFormV2.propTypes = {
   recordDeletion: PropTypes.object,
   fileModification: PropTypes.object,
   allowEmptyFiles: PropTypes.bool,
+  useUppy: PropTypes.bool,
   config: PropTypes.object.isRequired,
   permissions: PropTypes.object,
 };

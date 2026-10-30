@@ -19,6 +19,12 @@ const overriddenComponents = overrideStore.getAll();
 // `?form=stock` to the URL to load the stock form for comparison.
 const useStockForm = new URLSearchParams(window.location.search).get("form") === "stock";
 
+// Demo switch: the Uppy file picker in the new form. Flip the constant, or add
+// `?uppy=1` / `?uppy=0` to the URL to override it for one visit.
+const USE_UPPY = true;
+const uppyParam = new URLSearchParams(window.location.search).get("uppy");
+const useUppyInV2 = uppyParam === null ? USE_UPPY : uppyParam === "1";
+
 const stockForm = (
   <RDMDepositForm
     record={getInputFromDOM("deposits-record")}
@@ -54,6 +60,7 @@ const formV2 = (
     recordDeletion={getInputFromDOM("deposits-record-deletion")}
     fileModification={getInputFromDOM("deposits-file-modification")}
     allowEmptyFiles={getInputFromDOM("records-resources-allow-empty-files")}
+    useUppy={useUppyInV2}
     config={getInputFromDOM("deposits-config")}
     permissions={getInputFromDOM("deposits-record-permissions")}
   />

@@ -8,6 +8,7 @@ import React, { useState } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { Button, Icon, Label, List, Modal } from "semantic-ui-react";
+import { AISuggestionPreview } from "../theme/AIEnhancedFieldTemplate";
 import { collectMessages, makeChange } from "./helpers";
 
 /**
@@ -31,6 +32,7 @@ export function ModalArrayField(props) {
     addButtons,
     modalTitle,
     editorProps,
+    extraActions,
   } = props;
   const items = Array.isArray(formData) ? formData : [];
   // `index === null` adds a new entry; `generation` remounts the editor for
@@ -62,7 +64,7 @@ export function ModalArrayField(props) {
   return (
     <>
       {items.length > 0 && (
-        <List divided relaxed className="mb-10">
+        <List divided relaxed className="mb-10" style={{ marginTop: "1em" }}>
           {items.map((item, i) => {
             const { header, description, icon } = renderItem(item);
             const messages = collectMessages(errorSchema?.[i]);
@@ -125,6 +127,7 @@ export function ModalArrayField(props) {
           })}
         </List>
       )}
+      <AISuggestionPreview />
       {!locked &&
         addButtons.map(({ key, label, icon, mode }) => (
           <Button
@@ -138,6 +141,7 @@ export function ModalArrayField(props) {
             {label}
           </Button>
         ))}
+      {!locked && extraActions?.({ items, commit })}
       <Modal open={modal.open} onClose={close} closeIcon closeOnDimmerClick={false} size="large">
         <Modal.Header as="h2" className="pt-10 pb-10">
           {modalTitle(modal.mode, isEdit)}
@@ -171,6 +175,8 @@ ModalArrayField.propTypes = {
   modalTitle: PropTypes.func.isRequired,
   // Extra props passed to every Editor (kind, options, ...).
   editorProps: PropTypes.object,
+  // ({ items, commit }) => node: extra controls after the add buttons.
+  extraActions: PropTypes.func,
 };
 
 ModalArrayField.defaultProps = { editorProps: {} };

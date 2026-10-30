@@ -25,6 +25,9 @@ const resourceTypeLabel = (rt) =>
   rt.subtype_name ? `${rt.type_name} - ${rt.subtype_name}` : rt.type_name;
 
 // ---------------------------------------------------------------------------
+// Custom fields that get the (mocked) "Suggest with AI" button: field -> suggester kind.
+const AI_FIELDS = { "cern:experiments": "experiments" };
+
 // Custom fields: `custom_fields.ui[].fields[].ui_widget` -> schema + ui.
 // Register new widget names here (or pass `extraCustomFieldTypes`) so that a
 // new custom field needs Python config only.
@@ -217,6 +220,7 @@ const buildCustomFields = (customFieldsUI = [], types, t, config) => {
         "ui:options": {
           ...(fieldUi["ui:options"] || {}),
           icon: props.icon ?? fieldUi["ui:options"]?.icon,
+          ...(AI_FIELDS[field.field] && { aiSuggest: { kind: AI_FIELDS[field.field], path } }),
         },
       };
       paths.push(path);
@@ -430,7 +434,11 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
     },
     "metadata.title": {
       "ui:widget": "text",
-      "ui:options": { required: true, icon: "book" },
+      "ui:options": {
+        required: true,
+        icon: "book",
+        aiSuggest: { kind: "title", path: "metadata.title" },
+      },
     },
     "metadata.publication_date": {
       "ui:widget": "text",
@@ -438,14 +446,23 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
       "ui:help": t(
         "In case your upload was already published elsewhere, please use the date of the first publication. Format: YYYY-MM-DD, YYYY-MM, or YYYY."
       ),
-      "ui:options": { required: true, icon: "calendar" },
+      "ui:options": {
+        required: true,
+        icon: "calendar",
+        aiSuggest: { kind: "publication_date", path: "metadata.publication_date" },
+      },
     },
     "metadata.creators": {
       "ui:field": "creatorsField",
       "ui:help": t(
         "Use the Authors/Creators field for names that should appear in the citation. Use the Contributors field for other names."
       ),
-      "ui:options": { kind: "creators", required: true, icon: "user" },
+      "ui:options": {
+        kind: "creators",
+        required: true,
+        icon: "user",
+        aiSuggest: { kind: "creators", path: "metadata.creators", inline: true },
+      },
     },
     "metadata.rights": {
       "ui:field": "licensesField",
@@ -469,7 +486,10 @@ export const buildFormModel = (config, { t = identity, customFieldTypes } = {}) 
     },
     "metadata.description": {
       "ui:widget": "richtext",
-      "ui:options": { icon: "pencil" },
+      "ui:options": {
+        icon: "pencil",
+        aiSuggest: { kind: "description", path: "metadata.description" },
+      },
     },
     "metadata.subjects": {
       "ui:field": "subjectsField",

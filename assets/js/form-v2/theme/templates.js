@@ -8,6 +8,7 @@ import React from "react";
 import { Button, Divider, Form, Grid, Icon, Label, Segment } from "semantic-ui-react";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { FieldLabel } from "react-invenio-forms";
+import { AIEnhancedFieldTemplate } from "./AIEnhancedFieldTemplate";
 
 const options = (uiSchema) => uiSchema?.["ui:options"] || {};
 
@@ -36,11 +37,26 @@ export const FieldTemplate = ({
     opts.label !== false &&
     (displayLabel || uiSchema?.["ui:field"]) &&
     (label || schema?.title);
+  const content = (
+    <>
+      {showLabel && <FieldLabel htmlFor={id} icon={opts.icon} label={label || schema.title} />}
+      {children}
+    </>
+  );
   return (
     <>
-      <Form.Field required={!!opts.required} error={rawErrors.length > 0}>
-        {showLabel && <FieldLabel htmlFor={id} icon={opts.icon} label={label || schema.title} />}
-        {children}
+      <Form.Field
+        required={!!opts.required}
+        error={rawErrors.length > 0}
+        // The AI button is positioned against the field.
+        style={opts.aiSuggest ? { position: "relative" } : undefined}
+      >
+        {/* ui:options.aiSuggest adds a "Suggest with AI" button (mocked, see ai.js) */}
+        {opts.aiSuggest ? (
+          <AIEnhancedFieldTemplate {...opts.aiSuggest}>{content}</AIEnhancedFieldTemplate>
+        ) : (
+          content
+        )}
         {rawErrors.length > 0 && (
           <Label pointing prompt role="alert">
             {rawErrors.join(" ")}

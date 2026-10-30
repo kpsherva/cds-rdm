@@ -22,6 +22,7 @@ import {
 import { countIssues, hasBlockingErrors } from "../serialization";
 import { FileModificationUntil } from "@js/invenio_app_rdm/components/FileModificationUntil";
 import { useDeposit } from "../state";
+import { UppyDropzone } from "./UppyDropzone";
 
 const UNITS = ["B", "kB", "MB", "GB", "TB"];
 
@@ -115,7 +116,7 @@ const DropZone = ({ onFiles, disabled }) => {
   );
 };
 
-export const FilesSection = ({ allowEmptyFiles = true }) => {
+export const FilesSection = ({ allowEmptyFiles = true, useUppy = false }) => {
   const {
     files,
     formData,
@@ -246,7 +247,8 @@ export const FilesSection = ({ allowEmptyFiles = true }) => {
             </Message>
           )}
 
-          {enabled && !locked && <DropZone onFiles={handleFiles} />}
+          {enabled && !locked &&
+            (useUppy ? <UppyDropzone onFiles={handleFiles} /> : <DropZone onFiles={handleFiles} />)}
 
           {enabled && list.length > 0 && (
             <>
@@ -322,4 +324,4 @@ export const FilesSection = ({ allowEmptyFiles = true }) => {
   );
 };
 
-FilesSection.propTypes = { allowEmptyFiles: PropTypes.bool };
+FilesSection.propTypes = { allowEmptyFiles: PropTypes.bool, useUppy: PropTypes.bool };
