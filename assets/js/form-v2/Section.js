@@ -4,7 +4,7 @@
 // CDS RDM is free software; you can redistribute it and/or modify it
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
-import React, { memo, useMemo, useRef, useState } from "react";
+import React, { memo, useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import Form from "@rjsf/core";
 import validator from "@rjsf/validator-ajv8";
@@ -12,6 +12,7 @@ import { Accordion, Container, Icon, Label } from "semantic-ui-react";
 import { countIssues, hasBlockingErrors } from "./serialization";
 import { getIn, mergeSlice, pickData, pickSchema, pickUiSchema, setIn } from "./slices";
 import { theme } from "./theme";
+import { OPEN_SECTION_EVENT } from "./SectionMenu";
 
 // RJSF is only used to render; the backend validates (drafts must be savable
 // while incomplete), hence `noValidate`. No defaults either: absent values
@@ -57,6 +58,12 @@ function SectionComponent({ section, model, formData, setFormData, extraErrors, 
     return Array.isArray(value) ? value.length > 0 : value != null;
   });
   const [active, setActive] = useState(open || hasData);
+  // The section menu asks the target section to expand before jumping to it.
+  useEffect(() => {
+    const onOpen = (e) => e.detail === id && setActive(true);
+    window.addEventListener(OPEN_SECTION_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SECTION_EVENT, onOpen);
+  }, [id]);
 
   const schema = useMemo(() => pickSchema(model.schema, paths), [model, paths]);
   const uiSchema = useMemo(() => pickUiSchema(model.ui, paths, section.containerUi),

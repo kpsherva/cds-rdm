@@ -184,19 +184,24 @@ SubmitReviewModal.propTypes = {
   directPublish: PropTypes.bool,
 };
 
-export const PublishButton = ({ label = i18next.t("Publish"), withoutCommunity = false }) => {
+export const PublishButton = ({
+  label = i18next.t("Publish"),
+  withoutCommunity = false,
+  fluid = true,
+  disabled = false,
+}) => {
   const { actionState, publish, filesBusy } = useDeposit();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button
-        fluid
+        fluid={fluid}
         positive
         type="button"
         name="publish"
         icon="upload"
         labelPosition="left"
-        disabled={actionState !== null || filesBusy}
+        disabled={actionState !== null || filesBusy || disabled}
         loading={actionState === "publishing"}
         onClick={() => setOpen(true)}
         content={label}
@@ -216,9 +221,11 @@ export const PublishButton = ({ label = i18next.t("Publish"), withoutCommunity =
 PublishButton.propTypes = {
   label: PropTypes.string,
   withoutCommunity: PropTypes.bool,
+  fluid: PropTypes.bool,
+  disabled: PropTypes.bool,
 };
 
-export const SubmitReviewButton = () => {
+export const SubmitReviewButton = ({ fluid = true, disabled = false }) => {
   const { actionState, submitReview, editor, record, permissions, filesBusy } = useDeposit();
   const [open, setOpen] = useState(false);
   const { directPublish, community } = {
@@ -236,7 +243,7 @@ export const SubmitReviewButton = () => {
   return (
     <>
       <Button
-        fluid
+        fluid={fluid}
         type="button"
         name="SubmitReview"
         icon="upload"
@@ -244,7 +251,11 @@ export const SubmitReviewButton = () => {
         positive={directPublish}
         primary={!directPublish}
         disabled={
-          notAllowed || editor.ui.disableSubmitForReviewButton || actionState !== null || filesBusy
+          notAllowed ||
+          disabled ||
+          editor.ui.disableSubmitForReviewButton ||
+          actionState !== null ||
+          filesBusy
         }
         loading={actionState === "submitting-review"}
         onClick={() => setOpen(true)}
@@ -262,6 +273,8 @@ export const SubmitReviewButton = () => {
     </>
   );
 };
+
+SubmitReviewButton.propTypes = { fluid: PropTypes.bool, disabled: PropTypes.bool };
 
 /** Delete draft / discard a new version / discard changes of a published record. */
 export const DeleteButton = () => {

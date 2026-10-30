@@ -46,6 +46,8 @@ export const FieldTemplate = ({
   return (
     <>
       <Form.Field
+        // Anchor for the section menu (see SectionMenu.js: fieldAnchor).
+        id={`field-${id}`}
         required={!!opts.required}
         error={rawErrors.length > 0}
         // The AI button is positioned against the field.

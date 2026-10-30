@@ -5,6 +5,7 @@
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
 import React from "react";
+import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { Button, Card, Grid, Icon, Message, Popup } from "semantic-ui-react";
 import { RecordDeletion } from "@js/invenio_app_rdm/components/RecordDeletion";
@@ -20,7 +21,7 @@ import { useDeposit } from "./state";
 // come later (see the plan).
 
 // Same markup (and so the same theme styles) as the stock DepositStatusBox.
-const getStatus = (status, requireDeletion) => {
+export const getStatus = (status, requireDeletion) => {
   switch (status) {
     case DepositStatus.IN_REVIEW:
       return {
@@ -115,7 +116,7 @@ const StatusBox = () => {
   );
 };
 
-const ShareArea = () => {
+export const ShareArea = () => {
   const { record, permissions, groupsEnabled, files, formData } = useDeposit();
   // Stock: only for new drafts or users who manage the draft.
   if (record.id && !permissions?.can_manage) return null;
@@ -177,25 +178,34 @@ const ActionsCard = () => {
 };
 
 // Which button publishes depends on the draft's community review state.
-const PublishArea = () => {
+export const PublishArea = ({ fluid = true, disabled = false }) => {
   const { editor } = useDeposit();
-  if (editor.ui.showSubmitForReviewButton) return <SubmitReviewButton />;
+  if (editor.ui.showSubmitForReviewButton) {
+    return <SubmitReviewButton fluid={fluid} disabled={disabled} />;
+  }
   if (editor.ui.showChangeCommunityButton) {
     return (
       <>
         <CommunitySelector
           renderTrigger={(open) => (
-            <Button fluid type="button" className="mb-10" onClick={open}>
+            <Button fluid={fluid} type="button" className="mb-10" onClick={open}>
               {i18next.t("Change community")}
             </Button>
           )}
         />
-        <PublishButton label={i18next.t("Publish without community")} withoutCommunity />
+        <PublishButton
+          label={i18next.t("Publish without community")}
+          withoutCommunity
+          fluid={fluid}
+          disabled={disabled}
+        />
       </>
     );
   }
-  return <PublishButton />;
+  return <PublishButton fluid={fluid} disabled={disabled} />;
 };
+
+PublishArea.propTypes = { fluid: PropTypes.bool, disabled: PropTypes.bool };
 
 export const Feedback = () => {
   const { issues, message, config } = useDeposit();
@@ -220,7 +230,7 @@ export const Feedback = () => {
   );
 };
 
-const DeleteCard = () => {
+export const DeleteCard = () => {
   const { record, permissions, recordDeletion, config } = useDeposit();
   if (!permissions?.can_delete_draft) return null;
   return (

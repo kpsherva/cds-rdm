@@ -1,0 +1,140 @@
+// This file is part of CDS RDM
+// Copyright (C) 2026 CERN.
+//
+// CDS RDM is free software; you can redistribute it and/or modify it
+// under the terms of the GPL-2.0 License; see LICENSE file for more details.
+
+import React, { useEffect, useMemo, useState } from "react";
+import PropTypes from "prop-types";
+import { i18next } from "@translations/invenio_app_rdm/i18next";
+import { Icon, Label } from "semantic-ui-react";
+import { countIssues } from "./serialization";
+import { useDeposit } from "./state";
+
+export const OPEN_SECTION_EVENT = "form-v2:open-section";
+export const FILES_SECTION_ID = "files-upload-section";
+
+// The id RJSF gives the field at `path` ("root_" + path with "." -> "_"), which
+// the FieldTemplate also puts on the field's wrapper as `field-<id>`.
+export const fieldAnchor = (path) => `field-root_${path.replace(/\./g, "_")}`;
+
+export const labelAt = (schema, path) => {
+  const node = path
+    .split(".")
+    .reduce((n, key) => n?.properties?.[key], schema);
+  return node?.title;
+};
+
+/** Sections open themselves (they listen for this event), then we scroll. */
+export const jumpTo = (sectionId, anchor) => {
+  window.dispatchEvent(new CustomEvent(OPEN_SECTION_EVENT, { detail: sectionId }));
+  // Wait for the section to expand before measuring.
+  setTimeout(() => {
+    const target =
+      (anchor && document.getElementById(anchor)) || document.getElementById(sectionId);
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 60);
+};
+
+/** The section currently under the top of the viewport. */
+const useActiveSection = (ids) => {
+  const [active, setActive] = useState(ids[0]);
+  useEffect(() => {
+    const onScroll = () => {
+      let current = ids[0];
+      ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 120) current = id;
+      });
+      setActive(current);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [ids]);
+  return active;
+};
+
+const itemStyle = (active) => ({
+  display: "flex",
+  alignItems: "center",
+  padding: "0.4em 0.75em",
+  cursor: "pointer",
+  borderLeft: `3px solid ${active ? "#2185d0" : "transparent"}`,
+  fontWeight: active ? 700 : 400,
+  color: active ? "#2185d0" : "inherit",
+});
+
+/**
+ * Left-hand navigation: one entry per section (with its issue count) and,
+ * under the current one, an entry per field to jump to.
+ */
+export const SectionMenu = ({ model, includeFiles = true }) => {
+  const { issues } = useDeposit();
+  const entries = useMemo(
+    () => [
+      ...(includeFiles
+        ? [{ id: FILES_SECTION_ID, label: i18next.t("Files"), fields: [], paths: ["files"] }]
+        : []),
+      ...model.sections.map((section) => ({
+        id: section.id,
+        label: section.label,
+        paths: section.paths,
+        fields: section.paths
+          .map((path) => ({ path, label: labelAt(model.schema, path) }))
+          .filter((f) => f.label),
+      })),
+    ],
+    [model, includeFiles]
+  );
+  const ids = useMemo(() => entries.map((e) => e.id), [entries]);
+  const active = useActiveSection(ids);
+
+  return (
+    <nav aria-label={i18next.t("Form sections")} style={{ fontSize: "0.95em" }}>
+      {entries.map((entry) => {
+        const count = countIssues(
+          issues.filter((i) => i.severity === "error"),
+          entry.paths
+        );
+        const isActive = entry.id === active;
+        return (
+          <div key={entry.id}>
+            <div
+              role="link"
+              tabIndex={0}
+              style={itemStyle(isActive)}
+              onClick={() => jumpTo(entry.id)}
+              onKeyDown={(e) => e.key === "Enter" && jumpTo(entry.id)}
+            >
+              <span style={{ flex: 1 }}>{entry.label}</span>
+              {count > 0 && (
+                <Label circular size="tiny" color="red">
+                  {count}
+                </Label>
+              )}
+            </div>
+            {isActive &&
+              entry.fields.map((field) => (
+                <div
+                  key={field.path}
+                  role="link"
+                  tabIndex={0}
+                  style={{ ...itemStyle(false), paddingLeft: "1.75em", fontSize: "0.92em" }}
+                  onClick={() => jumpTo(entry.id, fieldAnchor(field.path))}
+                  onKeyDown={(e) =>
+                    e.key === "Enter" && jumpTo(entry.id, fieldAnchor(field.path))
+                  }
+                >
+                  <Icon name="angle right" size="small" />
+                  {field.label}
+                </div>
+              ))}
+          </div>
+        );
+      })}
+    </nav>
+  );
+};
+
+SectionMenu.propTypes = { model: PropTypes.object.isRequired, includeFiles: PropTypes.bool };

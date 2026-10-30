@@ -11,13 +11,20 @@ import { createRoot } from "react-dom/client";
 import { getInputFromDOM } from "@js/invenio_rdm_records";
 import { RDMDepositForm } from "./RDMDepositForm";
 import { DepositFormV2 } from "../../form-v2";
+import { DepositFormV3 } from "../../form-v3";
 import { OverridableContext, overrideStore } from "react-overridable";
 
 const overriddenComponents = overrideStore.getAll();
 
 // Prototype: the RJSF form (assets/js/form-v2) replaces the stock form. Append
 // `?form=stock` to the URL to load the stock form for comparison.
-const useStockForm = new URLSearchParams(window.location.search).get("form") === "stock";
+const formParam = new URLSearchParams(window.location.search).get("form");
+const useStockForm = formParam === "stock";
+// `?form=menu`: the new form with a navigation menu on the left.
+const withMenu = formParam === "menu";
+// `?styling=modern`: the modern look (form-v3); with `&form=multi` in two steps.
+const modern = new URLSearchParams(window.location.search).get("styling") === "modern";
+const multiStep = formParam === "multi";
 
 // Demo switch: the Uppy file picker in the new form. Flip the constant, or add
 // `?uppy=1` / `?uppy=0` to the URL to override it for one visit.
@@ -61,6 +68,28 @@ const formV2 = (
     fileModification={getInputFromDOM("deposits-file-modification")}
     allowEmptyFiles={getInputFromDOM("records-resources-allow-empty-files")}
     useUppy={useUppyInV2}
+    menu={withMenu}
+    config={getInputFromDOM("deposits-config")}
+    permissions={getInputFromDOM("deposits-record-permissions")}
+  />
+);
+
+const formV3 = (
+  <DepositFormV3
+    record={getInputFromDOM("deposits-record")}
+    preselectedCommunity={getInputFromDOM("deposits-draft-community")}
+    files={getInputFromDOM("deposits-record-files")}
+    filesLocked={getInputFromDOM("deposits-record-locked-files")}
+    groupsEnabled={getInputFromDOM("config-groups-enabled")}
+    restriction={{
+      gracePeriod: getInputFromDOM("deposits-record-restriction-grace-period"),
+      allow: getInputFromDOM("deposits-allow-record-restriction"),
+    }}
+    recordDeletion={getInputFromDOM("deposits-record-deletion")}
+    fileModification={getInputFromDOM("deposits-file-modification")}
+    allowEmptyFiles={getInputFromDOM("records-resources-allow-empty-files")}
+    useUppy={useUppyInV2}
+    multi={multiStep}
     config={getInputFromDOM("deposits-config")}
     permissions={getInputFromDOM("deposits-record-permissions")}
   />
@@ -68,6 +97,6 @@ const formV2 = (
 
 createRoot(document.getElementById("deposit-form")).render(
   <OverridableContext.Provider value={overriddenComponents}>
-    {useStockForm ? stockForm : formV2}
+    {useStockForm ? stockForm : modern || multiStep ? formV3 : formV2}
   </OverridableContext.Provider>
 );

@@ -4,7 +4,7 @@
 // CDS RDM is free software; you can redistribute it and/or modify it
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import {
@@ -132,6 +132,11 @@ export const FilesSection = ({ allowEmptyFiles = true, useUppy = false }) => {
     importFiles,
   } = useDeposit();
   const [active, setActive] = useState(true);
+  useEffect(() => {
+    const onOpen = (e) => e.detail === "files-upload-section" && setActive(true);
+    window.addEventListener("form-v2:open-section", onOpen);
+    return () => window.removeEventListener("form-v2:open-section", onOpen);
+  }, []);
   const [warnings, setWarnings] = useState([]);
 
   const enabled = !!formData.files?.enabled;

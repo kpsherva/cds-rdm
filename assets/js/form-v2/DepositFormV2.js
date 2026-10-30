@@ -8,6 +8,7 @@ import React, { useMemo } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { Container, Grid } from "semantic-ui-react";
+import { SectionMenu } from "./SectionMenu";
 import { Section } from "./Section";
 import { FilesSection } from "./fields/FilesSection";
 import { CommunityHeader } from "./CommunityHeader";
@@ -15,15 +16,30 @@ import { Feedback, Sidebar } from "./Sidebar";
 import { DepositProvider, useDeposit } from "./state";
 import { buildFormModel } from "./schema";
 
-function Layout({ model, allowEmptyFiles, useUppy }) {
+function Layout({ model, allowEmptyFiles, useUppy, menu }) {
   const { formData, setFormData, extraErrors, issues } = useDeposit();
   return (
     <>
     <CommunityHeader />
-    <Container id="rdm-deposit-form" className="rel-mt-1">
+    {/* With the menu the page gets wider: menu | form | actions. */}
+    <Container
+      id="rdm-deposit-form"
+      className="rel-mt-1"
+      fluid={menu}
+      style={menu ? { padding: "0 2rem" } : undefined}
+    >
       <Feedback />
       <Grid className="mt-25">
-        <Grid.Column mobile={16} tablet={16} computer={11}>
+        {/* With the menu: 2 (margin) | 2 (menu) | 6 (form) | 3 (actions). */}
+        {menu && <Grid.Column only="computer" computer={2} />}
+        {menu && (
+          <Grid.Column only="computer" computer={2}>
+            <div style={{ position: "sticky", top: 20 }}>
+              <SectionMenu model={model} />
+            </div>
+          </Grid.Column>
+        )}
+        <Grid.Column mobile={16} tablet={16} computer={menu ? 6 : 11}>
           <FilesSection allowEmptyFiles={allowEmptyFiles} useUppy={useUppy} />
           {model.sections.map((section) => (
             <Section
@@ -37,7 +53,7 @@ function Layout({ model, allowEmptyFiles, useUppy }) {
             />
           ))}
         </Grid.Column>
-        <Grid.Column mobile={16} tablet={16} computer={5}>
+        <Grid.Column mobile={16} tablet={16} computer={menu ? 3 : 5}>
           {/* CSS sticky: the browser pins it while the column scrolls past
               (semantic's <Sticky> repositions with JS on scroll and jumps). */}
           <div style={{ position: "sticky", top: 20 }}>
@@ -54,6 +70,7 @@ Layout.propTypes = {
   model: PropTypes.object.isRequired,
   allowEmptyFiles: PropTypes.bool,
   useUppy: PropTypes.bool,
+  menu: PropTypes.bool,
 };
 
 export function DepositFormV2({
@@ -67,6 +84,7 @@ export function DepositFormV2({
   fileModification,
   allowEmptyFiles,
   useUppy = false,
+  menu = false,
   config,
   permissions,
 }) {
@@ -92,7 +110,7 @@ export function DepositFormV2({
       config={config}
       permissions={permissions}
     >
-      <Layout model={model} allowEmptyFiles={allowEmptyFiles} useUppy={useUppy} />
+      <Layout model={model} allowEmptyFiles={allowEmptyFiles} useUppy={useUppy} menu={menu} />
     </DepositProvider>
   );
 }
@@ -108,6 +126,7 @@ DepositFormV2.propTypes = {
   fileModification: PropTypes.object,
   allowEmptyFiles: PropTypes.bool,
   useUppy: PropTypes.bool,
+  menu: PropTypes.bool,
   config: PropTypes.object.isRequired,
   permissions: PropTypes.object,
 };
