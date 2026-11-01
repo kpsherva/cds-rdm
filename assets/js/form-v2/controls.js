@@ -9,6 +9,7 @@ import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { Button, Checkbox, Form, Icon, Message, Modal } from "semantic-ui-react";
 import { DepositStatus } from "./editorState";
+import { AccessStatus } from "./fields/AccessCard";
 import { useDeposit } from "./state";
 // The CDS terms-of-service checkbox. It is shared with the stock modals
 // (assets/js/components/deposit/overrides/PublishModal.js) so it is defined once.
@@ -54,6 +55,7 @@ function PublishModal({ open, onClose, onConfirm, label }) {
     <Modal open={open} onClose={onClose} size="small" closeIcon closeOnDimmerClick={false}>
       <Modal.Header>{i18next.t("Are you sure you want to publish this record?")}</Modal.Header>
       <Modal.Content>
+        <AccessStatus />
         <Message visible warning>
           <p>
             <Icon name="warning sign" />{" "}
@@ -140,6 +142,7 @@ function SubmitReviewModal({ open, onClose, onConfirm, community, directPublish 
     <Modal open={open} onClose={onClose} size="small" closeIcon closeOnDimmerClick={false}>
       <Modal.Header>{texts.header}</Modal.Header>
       <Modal.Content>
+        <AccessStatus />
         <Message visible warning>
           <p>
             <Icon name="warning sign" />

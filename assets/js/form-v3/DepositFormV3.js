@@ -10,7 +10,7 @@ import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { Image } from "react-invenio-forms";
 import { Button, Icon, Label } from "semantic-ui-react";
 import { CommunitySelector } from "../form-v2/CommunityHeader";
-import { AccessCard } from "../form-v2/fields/AccessCard";
+import { AccessCard, AccessChip } from "../form-v2/fields/AccessCard";
 import { FilesSection } from "../form-v2/fields/FilesSection";
 import { buildFormModel } from "../form-v2/schema";
 import { Section } from "../form-v2/Section";
@@ -26,7 +26,7 @@ const PLACEHOLDER = "/static/images/square-placeholder.png";
 
 // --- pieces -----------------------------------------------------------------
 
-const TopBar = ({ blocked }) => {
+const TopBar = ({ blocked, onVisibility }) => {
   const { record, formData, editor, actionState, save, preview } = useDeposit();
   const status = getStatus(record.status, editor.ui.requireDeletionForDeclinedDraft);
   const title = formData.metadata?.title || record.metadata?.title;
@@ -44,6 +44,7 @@ const TopBar = ({ blocked }) => {
       <span className={`md-chip ${status.color}`}>{status.title}</span>
       <span className="md-spacer" />
       <div className="md-actions">
+        <AccessChip onClick={onVisibility} />
         <Button
           basic
           size="small"
@@ -71,7 +72,7 @@ const TopBar = ({ blocked }) => {
   );
 };
 
-TopBar.propTypes = { blocked: PropTypes.bool };
+TopBar.propTypes = { blocked: PropTypes.bool, onVisibility: PropTypes.func };
 
 /** "Community" card: the selected community with Select / Change / Remove. */
 const CommunityCard = () => {
@@ -300,6 +301,12 @@ function Page({ model, multi, allowEmptyFiles, useUppy }) {
     [steps, step, essentialsDone, model]
   );
 
+  // The lock chip takes you to the Visibility card (step 1 in the two-step form).
+  const showVisibility = () => {
+    if (steps && step !== 0) setStep(0);
+    setTimeout(() => jumpTo("visibility-section"), steps && step !== 0 ? 120 : 0);
+  };
+
   const showFiles = !multi || step === 0;
   // Visibility sits in the main column in both forms: its two columns need the width.
   const showAccessInMain = showFiles;
@@ -325,7 +332,7 @@ function Page({ model, multi, allowEmptyFiles, useUppy }) {
 
   return (
     <div className="modern-deposit">
-      <TopBar blocked={blocked} />
+      <TopBar blocked={blocked} onVisibility={showVisibility} />
       <div className="md-body">
         <aside className="md-menu">
           <div className="md-sticky">

@@ -40,7 +40,8 @@ export const SubjectsField = (props) => {
   // "all" is always there, so a choice exists with at least two schemes.
   const showSuggestFrom = limitOptions.length > 2;
 
-  const [limitTo, setLimitTo] = useState("all");
+  // `ui:options.scheme` restricts the search to one scheme from the start (stock `limitTo`).
+  const [limitTo, setLimitTo] = useState(opts.scheme || "all");
   const [query, setQuery] = useState("");
   const { hits, loading, search } = useRemoteSearch("/api/subjects", { size: 20 });
 

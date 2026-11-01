@@ -5,7 +5,7 @@
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
 import React, { memo, useCallback, useMemo, useRef } from "react";
-import { Dropdown, Input, TextArea } from "semantic-ui-react";
+import { Dropdown, Form, Input, Radio, TextArea } from "semantic-ui-react";
 import { RichEditor } from "react-invenio-forms";
 
 // RJSF v6 passes `onBlur(id, value)` / `onFocus(id, value)`.
@@ -147,7 +147,51 @@ export const RichTextWidget = ({ id, value, disabled, readonly, options, onChang
   );
 };
 
+/** Number input (stock `NumberInput`): the value is a number, or unset when empty. */
+export const NumberWidget = ({ id, value, placeholder, disabled, readonly, options, onChange }) => (
+  <Input
+    fluid
+    id={id}
+    type="number"
+    min={options?.min}
+    max={options?.max}
+    step={options?.step}
+    value={value ?? ""}
+    placeholder={placeholder}
+    disabled={disabled || readonly}
+    onChange={(e, { value: v }) => onChange(v === "" ? undefined : Number(v))}
+  />
+);
+
+/** Two radios for a yes/no value (stock `BooleanCheckbox`); nothing is chosen until the user picks. */
+export const BooleanRadioWidget = ({ id, value, disabled, readonly, options, onChange }) => (
+  <Form.Group inline className="mb-0">
+    <Form.Field>
+      <Radio
+        id={`${id}-true`}
+        name={id}
+        label={options?.trueLabel || "Yes"}
+        checked={value === true}
+        disabled={disabled || readonly}
+        onChange={() => onChange(true)}
+      />
+    </Form.Field>
+    <Form.Field>
+      <Radio
+        id={`${id}-false`}
+        name={id}
+        label={options?.falseLabel || "No"}
+        checked={value === false}
+        disabled={disabled || readonly}
+        onChange={() => onChange(false)}
+      />
+    </Form.Field>
+  </Form.Group>
+);
+
 export const widgets = {
+  number: NumberWidget,
+  booleanRadio: BooleanRadioWidget,
   RichTextWidget,
   richtext: RichTextWidget,
   TextWidget,

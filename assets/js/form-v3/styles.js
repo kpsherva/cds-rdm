@@ -132,6 +132,80 @@ body { overflow-x: clip; }
 .modern-deposit .md-needs { color: var(--md-muted); font-size: 13px; }
 .modern-deposit .md-needs a { cursor: pointer; font-weight: 600; }
 
+/* Refinement towards the airdec look: subtler type, soft shadows, blue top edge on cards. */
+.modern-deposit {
+  --md-bg: #f1f5f9; --md-border: #dbe3ee; --md-muted: #6b7a90; --md-text: #1e293b;
+  --md-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 2px 8px rgba(15, 23, 42, .05);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px; -webkit-font-smoothing: antialiased;
+}
+.modern-deposit .ui, .modern-deposit .ui.form input, .modern-deposit .ui.form textarea,
+.modern-deposit .ui.button, .modern-deposit .ui.dropdown, .modern-deposit .ui.accordion .title {
+  font-family: inherit !important;
+}
+.modern-deposit .md-topbar { border-top: 2px solid var(--md-accent); box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+.modern-deposit .md-topbar .md-title { font-weight: 600; font-size: 14px; }
+.modern-deposit .md-card, .modern-deposit .ui.card, .modern-deposit .ui.cards > .card,
+.modern-deposit .ui.accordion.invenio-accordion-field {
+  box-shadow: var(--md-shadow) !important; border-top: 2px solid var(--md-accent) !important;
+}
+.modern-deposit .ui.accordion.invenio-accordion-field.error { border-top-color: var(--md-danger) !important; }
+.modern-deposit .ui.accordion.invenio-accordion-field > .title { font-weight: 600 !important; font-size: 13.5px !important; }
+.modern-deposit .ui.accordion.invenio-accordion-field > .title.active { background: #f8fafc !important; }
+.modern-deposit .ui.form .field > label, .modern-deposit .ui.form label.field-label {
+  font-weight: 500; font-size: 12.5px; color: var(--md-text);
+}
+.modern-deposit .ui.form input[type="text"], .modern-deposit .ui.form textarea, .modern-deposit .ui.form .ui.dropdown,
+.modern-deposit .ui.input > input, .modern-deposit .ui.selection.dropdown {
+  background: #f8fafc; font-size: 13px !important; border-color: var(--md-border) !important;
+}
+.modern-deposit .ui.form input:focus, .modern-deposit .ui.form textarea:focus {
+  background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12) !important;
+}
+.modern-deposit .ui.button { font-weight: 500; font-size: 12.5px; }
+.modern-deposit .ui.basic.button, .modern-deposit .ui.button:not(.primary):not(.positive):not(.negative) {
+  box-shadow: 0 0 0 1px var(--md-border) inset !important; background: #fff; color: var(--md-text);
+}
+/* Top bar buttons: one line, same height ("Submitted for review" used to wrap). */
+.modern-deposit .md-topbar .md-actions .ui.button {
+  white-space: nowrap; min-width: max-content; height: 34px; padding-top: 0; padding-bottom: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.modern-deposit .md-choice { box-shadow: 0 1px 2px rgba(15, 23, 42, .03); }
+.modern-deposit .md-step { box-shadow: var(--md-shadow); }
+.modern-deposit .md-step-label { font-weight: 600; }
+
+/* Visibility: a tinted summary row with a big lock badge; the controls open on request. */
+.modern-deposit .md-vis { padding: 14px 18px; border-left: 4px solid #059669 !important; background: #f0fdf4; }
+.modern-deposit .md-vis.warning { border-left-color: #d97706 !important; border-top-color: #d97706 !important; background: #fffbeb; }
+.modern-deposit .md-vis.negative { border-left-color: var(--md-danger) !important; border-top-color: var(--md-danger) !important; background: #fef2f2; }
+.modern-deposit .md-vis.positive { border-top-color: #059669 !important; }
+.modern-deposit .md-vis-row { display: flex; align-items: center; gap: 16px; }
+.modern-deposit .md-vis-badge { flex: none; width: 48px; height: 48px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 20px; color: #fff; background: #059669;
+  animation: md-pop .35s ease; }
+.modern-deposit .md-vis.warning .md-vis-badge { background: #d97706; }
+.modern-deposit .md-vis.negative .md-vis-badge { background: var(--md-danger); }
+.modern-deposit .md-vis-badge .icon { margin: 0 !important; font-size: 1em; width: auto; height: auto; }
+.modern-deposit .md-vis-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.modern-deposit .md-vis-text strong { font-size: 15px; }
+.modern-deposit .md-vis-text span { color: var(--md-text); font-size: 12.5px; }
+.modern-deposit .md-vis-caption { color: var(--md-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.modern-deposit .md-vis-caption .icon { margin-right: 2px; }
+.modern-deposit .md-vis-notice { margin-top: 10px; padding: 6px 10px; border-radius: 6px; background: #fff;
+  border: 1px solid #fde68a; color: #92400e; font-size: 12.5px; }
+.modern-deposit .md-vis-editor { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--md-border); }
+.modern-deposit .md-vis-label { font-weight: 600; font-size: 12.5px; margin: 0 0 4px; }
+@keyframes md-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+/* Lock chip in the top bar. */
+.modern-deposit .md-lock { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid #059669; background: #ecfdf5; color: #047857; font: inherit;
+  font-weight: 600; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.modern-deposit .md-lock .icon { margin: 0; }
+.modern-deposit .md-lock.warning { border-color: #d97706; background: #fffbeb; color: #b45309; }
+.modern-deposit .md-lock.negative { border-color: var(--md-danger); background: #fef2f2; color: var(--md-danger); }
+
 /* Feedback panel */
 .modern-deposit .md-feedback li { cursor: pointer; margin-bottom: 6px; }
 .modern-deposit .md-feedback li:hover { text-decoration: underline; }

@@ -4,7 +4,7 @@
 // CDS RDM is free software; you can redistribute it and/or modify it
 // under the terms of the GPL-2.0 License; see LICENSE file for more details.
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { FieldLabel } from "react-invenio-forms";
@@ -24,6 +24,7 @@ import {
 } from "semantic-ui-react";
 import { useDeposit } from "../state";
 import { getIn, setIn } from "../slices";
+import { countIssues } from "../serialization";
 
 // The Visibility card: who can see the record and its files, and embargoes.
 // Same rules as the stock AccessRightField (and its components), on the
@@ -151,7 +152,11 @@ ProtectionButtons.propTypes = {
   hints: PropTypes.object,
 };
 
-const AccessMessage = ({ access, metadataOnly, communityAccess }) => {
+/**
+ * What the current settings mean: a tone (positive / warning / negative), a lock
+ * icon, a short label for chips, and a title and sentence for messages.
+ */
+export const accessSummary = (access, metadataOnly, communityAccess) => {
   const recordPublic = access.record === "public";
   const filesPublic = access.files === "public";
   const communityPublic = communityAccess === "public";
@@ -164,20 +169,13 @@ const AccessMessage = ({ access, metadataOnly, communityAccess }) => {
   const fullEmbargo = !recordPublic && embargoActive;
   const date = formatDate(access.embargo?.until);
 
-  const message = (props, icon, header, content) => (
-    <Message icon visible {...props}>
-      <Icon name={icon} />
-      <Message.Content>
-        <Message.Header>{header}</Message.Header>
-        {content}
-      </Message.Content>
-    </Message>
-  );
+  const summary = (tone, icon, short, title, text) => ({ tone, icon, short, title, text });
 
   if (fullyPublic) {
-    return message(
-      { positive: true },
+    return summary(
+      "positive",
       "lock open",
+      i18next.t("Public"),
       i18next.t("Public"),
       metadataOnly
         ? i18next.t("The record is publicly accessible.")
@@ -185,9 +183,10 @@ const AccessMessage = ({ access, metadataOnly, communityAccess }) => {
     );
   }
   if (fullEmbargo) {
-    return message(
-      { warning: true },
+    return summary(
+      "warning",
       "lock",
+      i18next.t("Embargoed"),
       i18next.t("Embargoed (full record)"),
       i18next.t(
         "On {{date}} the record will automatically be made publicly accessible. Until then, the record can only be accessed by users specified in the permissions.",
@@ -196,17 +195,19 @@ const AccessMessage = ({ access, metadataOnly, communityAccess }) => {
     );
   }
   if (fullyRestricted) {
-    return message(
-      { negative: true },
+    return summary(
+      "negative",
       "lock",
+      i18next.t("Restricted"),
       i18next.t("Restricted"),
       i18next.t("The record can only be accessed by users specified in the permissions.")
     );
   }
   if (restrictedFiles) {
-    return message(
-      { warning: true },
+    return summary(
+      "warning",
       "lock",
+      i18next.t("Files restricted"),
       i18next.t("Public with restricted files"),
       i18next.t(
         "The record is publicly accessible. The files can only be accessed by users specified in the permissions."
@@ -214,9 +215,10 @@ const AccessMessage = ({ access, metadataOnly, communityAccess }) => {
     );
   }
   if (embargoedFiles) {
-    return message(
-      { warning: true },
+    return summary(
+      "warning",
       "lock",
+      i18next.t("Files embargoed"),
       i18next.t("Embargoed (files-only)"),
       i18next.t(
         "The record is publicly accessible. On {{date}} the files will automatically be made publicly accessible. Until then, the files can only be accessed by users specified in the permissions.",
@@ -225,6 +227,20 @@ const AccessMessage = ({ access, metadataOnly, communityAccess }) => {
     );
   }
   return null;
+};
+
+const AccessMessage = ({ access, metadataOnly, communityAccess }) => {
+  const summary = accessSummary(access, metadataOnly, communityAccess);
+  if (!summary) return null;
+  return (
+    <Message icon visible {...{ [summary.tone]: true }}>
+      <Icon name={summary.icon} />
+      <Message.Content>
+        <Message.Header>{summary.title}</Message.Header>
+        {summary.text}
+      </Message.Content>
+    </Message>
+  );
 };
 
 AccessMessage.propTypes = {
@@ -317,14 +333,66 @@ EmbargoOptions.propTypes = {
   update: PropTypes.func.isRequired,
 };
 
-export const AccessCard = ({ modern = false }) => {
-  const { formData, setFormData, record, editor, permissions, restriction } = useDeposit();
+/** The access settings as the form shows them (public until chosen otherwise). */
+const useAccessInfo = () => {
+  const { formData, editor } = useDeposit();
   const access = getIn(formData, "access") || {};
-  const metadataOnly = !formData.files?.enabled;
-
   const community = editor.selectedCommunity;
-  const communityAccess =
-    (community && community.is_ghost !== true && community.access?.visibility) || "public";
+  return {
+    access,
+    // What the form shows when nothing was chosen yet: public.
+    shown: { record: "public", files: "public", ...access },
+    metadataOnly: !formData.files?.enabled,
+    communityAccess:
+      (community && community.is_ghost !== true && community.access?.visibility) || "public",
+  };
+};
+
+/** The status message (lock, title, sentence), e.g. for the publish modals. */
+export const AccessStatus = () => {
+  const { shown, metadataOnly, communityAccess } = useAccessInfo();
+  return <AccessMessage access={shown} metadataOnly={metadataOnly} communityAccess={communityAccess} />;
+};
+
+/** A small lock chip with the current visibility; `onClick` takes the user to the card. */
+export const AccessChip = ({ onClick }) => {
+  const { shown, metadataOnly, communityAccess } = useAccessInfo();
+  const summary = accessSummary(shown, metadataOnly, communityAccess);
+  if (!summary) return null;
+  return (
+    <button
+      type="button"
+      className={`md-lock ${summary.tone}`}
+      title={summary.text}
+      onClick={onClick}
+    >
+      <Icon name={summary.icon} />
+      {summary.short}
+    </button>
+  );
+};
+
+AccessChip.propTypes = { onClick: PropTypes.func };
+
+export const AccessCard = ({ modern = false }) => {
+  const { setFormData, record, issues, permissions, restriction } = useDeposit();
+  const { access, shown, metadataOnly, communityAccess } = useAccessInfo();
+  // Modern look: a summary row, the controls open on request (or when there is something to fix).
+  const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const noticeTimer = useRef();
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
+  const hasIssues = countIssues(issues, ["access"]) > 0;
+  useEffect(() => {
+    if (hasIssues) setOpen(true);
+  }, [hasIssues]);
+  const announce = (text) => {
+    setNotice(text);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 6000);
+  };
+  const label = (text) => (modern ? <div className="md-vis-label">{text}</div> : text);
+
   const publicCommunity = communityAccess === "public";
   const recordPublic = (access.record || "public") === "public";
 
@@ -341,15 +409,13 @@ export const AccessCard = ({ modern = false }) => {
 
   const showRecordAccess = permissions?.can_manage_record_access !== false;
   const filesButtons = !metadataOnly && publicCommunity && recordPublic;
-  // What the form shows when nothing was chosen yet: public.
-  const shown = { record: "public", files: "public", ...access };
 
   // Full record, then files only (Public / Restricted each).
   const controls = (
     <>
       {showRecordAccess && (
         <>
-          {i18next.t("Full record")}
+          {label(i18next.t("Full record"))}
           <ProtectionButtons
             active={recordPublic && publicCommunity}
             disabled={!publicCommunity}
@@ -360,7 +426,12 @@ export const AccessCard = ({ modern = false }) => {
               restricted: i18next.t("Only people you give access to"),
             }}
             // Public again: the embargo is forgotten (it needs filling in anew).
-            onPublic={() => update((a) => ({ ...a, record: "public", embargo: { active: false } }))}
+            onPublic={() => {
+              if (access.record === "restricted") {
+                announce(i18next.t("Everyone will be able to see this record."));
+              }
+              update((a) => ({ ...a, record: "public", embargo: { active: false } }));
+            }}
             // A restricted record has restricted files; they come back as
             // restricted when the record is made public again.
             onRestricted={() => update((a) => ({ ...a, record: "restricted", files: "restricted" }))}
@@ -377,7 +448,7 @@ export const AccessCard = ({ modern = false }) => {
         <div>
           {filesButtons && (
             <>
-              {i18next.t("Files only")}
+              {label(i18next.t("Files only"))}
               <ProtectionButtons
                 active={access.files === "public"}
                 modern={modern}
@@ -385,7 +456,12 @@ export const AccessCard = ({ modern = false }) => {
                   public: i18next.t("Anyone can download the files"),
                   restricted: i18next.t("Only people you give access to"),
                 }}
-                onPublic={() => update((a) => ({ ...a, files: "public", embargo: { active: false } }))}
+                onPublic={() => {
+                  if (access.files !== "public") {
+                    announce(i18next.t("Everyone will be able to download the files."));
+                  }
+                  update((a) => ({ ...a, files: "public", embargo: { active: false } }));
+                }}
                 onRestricted={() => update((a) => ({ ...a, files: "restricted" }))}
               />
             </>
@@ -408,6 +484,52 @@ export const AccessCard = ({ modern = false }) => {
   const message = (
     <AccessMessage access={shown} metadataOnly={metadataOnly} communityAccess={communityAccess} />
   );
+  const embargo = (
+    <EmbargoOptions
+      access={shown}
+      communityAccess={communityAccess}
+      metadataOnly={metadataOnly}
+      update={update}
+    />
+  );
+
+  if (modern) {
+    const summary = accessSummary(shown, metadataOnly, communityAccess);
+    const tone = summary?.tone || "positive";
+    return (
+      <div className={`md-card md-vis ${tone}`} id="visibility-section">
+        <div className="md-vis-row">
+          {/* Keyed by the state: the badge pops again whenever the visibility changes. */}
+          <span className="md-vis-badge" key={summary?.title}>
+            <Icon name={summary?.icon || "lock open"} />
+          </span>
+          <div className="md-vis-text">
+            <div className="md-vis-caption">
+              <Icon name="shield" /> {i18next.t("Visibility")}
+            </div>
+            <strong>{summary?.title}</strong>
+            <span>{summary?.text}</span>
+          </div>
+          <Button
+            basic
+            size="small"
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            content={open ? i18next.t("Done") : i18next.t("Change")}
+          />
+        </div>
+        {notice && <div className="md-vis-notice">{notice}</div>}
+        {open && (
+          <div className="md-vis-editor">
+            {controls}
+            <Divider hidden className="rel-mb-1" />
+            {embargo}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <Card fluid className="access-right" id="visibility-section">
@@ -418,20 +540,10 @@ export const AccessCard = ({ modern = false }) => {
           </Card.Header>
         </Card.Content>
         <Card.Content>
-          {modern ? (
-            // Controls on the left, the lock and its description on the right.
-            <div className="md-access-grid">
-              <div>{controls}</div>
-              <div className="md-access-side">{message}</div>
-            </div>
-          ) : (
-            <>
-              {controls}
-              <Divider hidden />
-              {message}
-              <Divider hidden />
-            </>
-          )}
+          {controls}
+          <Divider hidden />
+          {message}
+          <Divider hidden />
         </Card.Content>
         <Card.Content>
           <Card.Header as={Header} size="tiny">
@@ -439,12 +551,7 @@ export const AccessCard = ({ modern = false }) => {
           </Card.Header>
         </Card.Content>
         <Card.Content extra>
-          <EmbargoOptions
-            access={shown}
-            communityAccess={communityAccess}
-            metadataOnly={metadataOnly}
-            update={update}
-          />
+          {embargo}
         </Card.Content>
       </Form.Field>
     </Card>

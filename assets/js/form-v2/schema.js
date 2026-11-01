@@ -163,7 +163,45 @@ export const CUSTOM_FIELD_TYPES = {
       },
     };
   },
+  // The stock `Meeting` widget: the same columns as CDSMeeting, but a single object.
+  Meeting: compositeField([
+    ["title", 12],
+    ["acronym", 4],
+    ["place", 12],
+    ["dates", 4],
+    ["session", 6],
+    ["session_part", 6],
+    ["url", 12],
+  ]),
   Input: () => ({ schema: { type: "string" }, ui: { "ui:widget": "text" } }),
+  NumberInput: (props = {}) => ({
+    schema: { type: "number" },
+    ui: { "ui:widget": "number", "ui:options": { min: props.min, max: props.max, step: props.step } },
+  }),
+  TextArea: (props = {}) => ({
+    schema: { type: "string" },
+    ui: { "ui:widget": "textarea", "ui:options": { rows: props.rows || 3 } },
+  }),
+  RichInput: () => ({ schema: { type: "string" }, ui: { "ui:widget": "richtext" } }),
+  BooleanCheckbox: (props = {}) => ({
+    schema: { type: "boolean" },
+    ui: {
+      "ui:widget": "booleanRadio",
+      "ui:options": { trueLabel: props.trueLabel, falseLabel: props.falseLabel },
+    },
+  }),
+  // Keywords / subjects search, optionally limited to one scheme (`limitTo`).
+  SubjectAutocompleteDropdown: (props = {}) => ({
+    schema: { type: "array", items: { type: "object", properties: { id: { type: "string" }, subject: { type: "string" } } } },
+    ui: {
+      "ui:field": "subjectsField",
+      "ui:options": {
+        scheme: props.limitTo && props.limitTo !== "all" ? props.limitTo : undefined,
+        limitTo: [],
+        label: false,
+      },
+    },
+  }),
   MultiInput: () => ({
     schema: { type: "array", items: { type: "string" } },
     ui: { "ui:field": "tagsField" },
@@ -214,16 +252,23 @@ const buildCustomFields = (customFieldsUI = [], types, t, config) => {
         continue;
       }
       const props = field.props || {};
+      // `hidden` as in the stock widgets (they render nothing).
+      if (props.hidden) continue;
       const { schema, ui: fieldUi } = build(props, field, { config, t });
+      // Stock names: `helpText` / `labelIcon` replace the deprecated `description` / `icon`.
+      const help = props.helpText ?? props.description;
+      const icon = props.labelIcon ?? props.icon;
       const path = `custom_fields.${field.field}`;
       properties[field.field] = { ...schema, title: props.label ? t(props.label) : undefined };
       ui[path] = {
         ...fieldUi,
-        ...(props.description && { "ui:help": t(props.description) }),
+        ...(help && { "ui:help": t(help) }),
         ...(props.placeholder && { "ui:placeholder": props.placeholder }),
+        ...(props.disabled && { "ui:disabled": true }),
         "ui:options": {
           ...(fieldUi["ui:options"] || {}),
-          icon: props.icon ?? fieldUi["ui:options"]?.icon,
+          icon: icon ?? fieldUi["ui:options"]?.icon,
+          ...(props.required && { required: true }),
           ...(AI_FIELDS[field.field] && { aiSuggest: aiSuggest(AI_FIELDS[field.field], { path }) }),
         },
       };

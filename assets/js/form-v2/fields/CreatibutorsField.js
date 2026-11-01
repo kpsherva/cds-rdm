@@ -480,6 +480,7 @@ export const CreatibutorsField = (props) => {
       renderItem={renderItem}
       Editor={CreatibutorEditor}
       editorProps={{ kind, roleOptions }}
+      filterLabel={isCreator ? i18next.t("Filter authors...") : i18next.t("Filter contributors...")}
       extraActions={(actions) => <ImportButton {...actions} isCreator={isCreator} />}
       addButtons={[
         {
