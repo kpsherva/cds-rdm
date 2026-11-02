@@ -6,9 +6,12 @@ run on plain Node without a webpack build:
 ```bash
 nvm use 22
 tmp=$(mktemp -d)
-cp -r assets/js/form-v2/{serialization.js,schema.js,slices.js,tests} "$tmp"
-echo '{"type":"module"}' > "$tmp/package.json"
-(cd "$tmp" && node --test tests/core.test.mjs)
+cp -r assets/js/form-v2 "$tmp"
+echo '{"type":"module"}' > "$tmp/form-v2/package.json"
+(cd "$tmp/form-v2" && LIBS=<instance node_modules>/ node --test tests/*.test.mjs)
 ```
+
+`LIBS` is only needed by `conditional.test.mjs`, which checks the data rules
+(`conditional/rules.schema.js`) with ajv; without it that test is skipped.
 
 React components (`theme/`, `Section.js`, `Sidebar.js`) are not covered yet.

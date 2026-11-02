@@ -75,7 +75,7 @@ Layout.propTypes = {
   allowEmptyFiles: PropTypes.bool,
   useUppy: PropTypes.bool,
   menu: PropTypes.bool,
-  conditional: PropTypes.bool,
+  conditional: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
 };
 
 export function DepositFormV2({
@@ -139,7 +139,7 @@ DepositFormV2.propTypes = {
   allowEmptyFiles: PropTypes.bool,
   useUppy: PropTypes.bool,
   menu: PropTypes.bool,
-  conditional: PropTypes.bool,
+  conditional: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
   config: PropTypes.object.isRequired,
   permissions: PropTypes.object,
 };

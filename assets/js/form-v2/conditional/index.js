@@ -9,4 +9,5 @@
 // DepositFormV2.js (Layout), Sidebar.js (blocks Publish), Section.js (the
 // required marker of a section) and index.js of the page (the URL parameter).
 export * from "./rules";
+export { SCHEMA_RULES } from "./rules.schema";
 export { ConditionalContext, ConditionalNotice, useConditional } from "./useConditional";

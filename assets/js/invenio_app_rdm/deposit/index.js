@@ -23,7 +23,14 @@ const useStockForm = formParam === "stock";
 // `?form=menu`: the new form with a navigation menu on the left.
 const withMenu = formParam === "menu";
 // `?form=conditional`: the new form where the values entered change the form.
-const conditional = formParam === "conditional";
+// `&rules=schema` takes the rules from JSON data checked with RJSF's validator
+// (form-v2/conditional/rules.schema.js) instead of JS functions.
+const conditional =
+  formParam === "conditional"
+    ? new URLSearchParams(window.location.search).get("rules") === "schema"
+      ? "schema"
+      : true
+    : false;
 // `?styling=modern`: the modern look (form-v3); with `&form=multi` in two steps.
 const modern = new URLSearchParams(window.location.search).get("styling") === "modern";
 const multiStep = formParam === "multi";

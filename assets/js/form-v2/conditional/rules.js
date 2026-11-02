@@ -8,15 +8,22 @@
 // what the user enters. Pure (no React), unit tested. The rules are a mocked
 // config for the demo; nothing here comes from the backend.
 //
-// A rule: { id, when(ctx), layout?, open?, required?, prefill? }, where
+// A rule: { id, when(ctx) | if, layout?, open?, required?, prefill? }, where
 // ctx = { formData, community }
+//   when:     a JS function of ctx (RULES below), or
+//   if:       a JSON Schema condition, checked against { ...formData, community }
+//             with the form's own validator (SCHEMA_RULES in rules.schema.js).
+//             Such a rule is plain data: it could come from the backend.
 //   layout:   { move: path, before?: path, after?: path }  move the section that
 //             holds `move` before/after the section that holds the other path
 //   open:     paths whose sections expand when the rule starts to apply
-//   required: [{ path, sub?, label, missing(formData) }]  mandatory fields; `sub`
-//             is a field inside a composite custom field
-//   prefill:  [{ path, value, isEmpty(formData) }]  set once, when the rule
-//             starts to apply, and only into empty fields
+//   required: [{ path, sub?, check?, label, missing?(formData) }]  mandatory
+//             fields; `sub` is a field inside a composite custom field (where
+//             the required marker goes). Without `missing` the field is missing
+//             when the value (or, for a list, every item's `check ?? sub`) is blank
+//   prefill:  [{ path, value, isEmpty?(formData) }]  set once, when the rule
+//             starts to apply, and only into empty fields. Without `isEmpty`
+//             the value at `path` must be empty (no value, blank, [] or {})
 
 // Explicit extension: the rules are unit tested with plain Node (ESM).
 import { getIn } from "../slices.js";
@@ -94,8 +101,34 @@ export const RULES = [
   },
 ];
 
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** No value, a blank string, an empty list, or an object holding only such values. */
+export const isEmptyValue = (value) => {
+  if (blank(value)) return true;
+  if (Array.isArray(value)) return value.length === 0;
+  if (isObject(value)) return Object.values(value).every(isEmptyValue);
+  return false;
+};
+
+/** Is this mandatory field of a rule still empty? */
+export const isMissing = (field, formData) => {
+  if (field.missing) return field.missing(formData);
+  const value = getIn(formData, field.path);
+  const key = field.check ?? field.sub;
+  if (!key) return isEmptyValue(value);
+  return !(Array.isArray(value) ? value : [value]).some((item) => !blank(item?.[key]));
+};
+
+/** Does the rule apply? `isValid(schema, data)` checks the `if` of data rules. */
+const applies = (rule, ctx, isValid) =>
+  rule.when
+    ? rule.when(ctx)
+    : isValid(rule.if, { ...ctx.formData, community: ctx.community });
+
 /** The rules that apply to the current form data / community. */
-export const activeRules = (ctx, rules = RULES) => rules.filter((rule) => rule.when(ctx));
+export const activeRules = (ctx, rules = RULES, isValid) =>
+  rules.filter((rule) => applies(rule, ctx, isValid));
 
 const indexOfSection = (sections, path) => sections.findIndex((s) => s.paths.includes(path));
 
@@ -126,7 +159,7 @@ export const requiredFields = (active) => active.flatMap((rule) => rule.required
 /** Those that are still empty. */
 export const missingRequired = (formData, active, t = (s) => s) =>
   requiredFields(active)
-    .filter((field) => field.missing(formData))
+    .filter((field) => isMissing(field, formData))
     .map(({ path, sub, label }) => ({ path, sub, label: t(label) }));
 
 /** The model with the mandatory fields marked as required in its ui schema. */
@@ -157,7 +190,9 @@ export const markRequired = (model, active) => {
  */
 export const prefillsFor = (rules, formData) =>
   rules.flatMap((rule) =>
-    (rule.prefill || []).filter((p) => p.isEmpty(formData)).map(({ path, value }) => ({ path, value }))
+    (rule.prefill || [])
+      .filter((p) => (p.isEmpty ? p.isEmpty(formData) : isEmptyValue(getIn(formData, p.path))))
+      .map(({ path, value }) => ({ path, value }))
   );
 
 /** The paths whose sections should open for `rules`. */

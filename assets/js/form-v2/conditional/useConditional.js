@@ -8,7 +8,9 @@ import React, { createContext, useContext, useEffect, useMemo, useRef } from "re
 import PropTypes from "prop-types";
 import { i18next } from "@translations/invenio_app_rdm/i18next";
 import { Message } from "semantic-ui-react";
+import validator from "@rjsf/validator-ajv8";
 import {
+  RULES,
   activeRules,
   applyLayout,
   markRequired,
@@ -16,6 +18,7 @@ import {
   opensFor,
   prefillsFor,
 } from "./rules";
+import { SCHEMA_RULES } from "./rules.schema";
 import { fieldAnchor, jumpTo, openSection } from "../SectionMenu";
 import { setIn } from "../slices";
 import { useDeposit } from "../state";
@@ -25,16 +28,21 @@ export const ConditionalContext = createContext(null);
 
 const NONE = [];
 
+// `if` of the data rules (SCHEMA_RULES) is checked with RJSF's own validator.
+const isValid = (schema, data) => validator.isValid(schema, data, {});
+
 /**
  * Applies the rules of conditional.js to the model: reorders the sections,
  * marks mandatory fields, and, when a rule starts to apply, prefills empty
  * fields and opens the sections it names. Returns the model to render with.
  */
 export const useConditional = (model, enabled) => {
+  // `enabled`: false | true (RULES, JS functions) | "schema" (SCHEMA_RULES, JSON data)
+  const rules = enabled === "schema" ? SCHEMA_RULES : RULES;
   const { formData, setFormData, editor, record } = useDeposit();
   const community = editor.selectedCommunity;
 
-  const current = enabled ? activeRules({ formData, community }) : NONE;
+  const current = enabled ? activeRules({ formData, community }, rules, isValid) : NONE;
   const key = current.map((r) => r.id).join("|");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const active = useMemo(() => current, [key]);
